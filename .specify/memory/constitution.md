@@ -1,6 +1,6 @@
-# Phase II–III–IV Todo Full-Stack Web Application + AI Chatbot + Kubernetes Constitution
+# Phase II–III–IV–V Todo Full-Stack Web Application + AI Chatbot + Kubernetes + Event-Driven Architecture Constitution
 
-> **Purpose**: Establish non-negotiable principles and standards for integrated Phase II (persistent multi-user TODO web app), Phase III (AI-powered conversational chatbot), and Phase IV (local Kubernetes deployment) development. All phases share backend infrastructure, containerization, orchestration, authentication, database, and API layers for seamless integration, demo reproducibility, and zero duplication.
+> **Purpose**: Establish non-negotiable principles and standards for integrated Phase II (persistent multi-user TODO web app), Phase III (AI-powered conversational chatbot), Phase IV (local Kubernetes deployment), and Phase V (event-driven architecture with Kafka, Dapr, advanced features) development. All phases share backend infrastructure, containerization, orchestration, authentication, database, and API layers for seamless integration, demo reproducibility, and zero duplication.
 
 ## Core Principles
 
@@ -258,6 +258,158 @@ Phase IV deploys Phase II + III application to local Kubernetes (Minikube) using
 - Single-command demo startup (document in README)
 - Dashboard view shows pods running, services healthy
 - Judges see: Minikube dashboard, kubectl output, app working end-to-end
+
+### XIII. Event-Driven Architecture & Kafka Streaming (Phase V)
+
+Phase V integrates Apache Kafka for asynchronous, event-based communication between backend services. All task mutations (create, update, complete, delete) and reminder events are published to Kafka topics for real-time processing by specialized consumer services.
+
+**Non-negotiable rules**:
+
+**Kafka Topics & Partitioning**:
+- Topic: `task-events` (3 partitions, 7-day retention) — Task create/update/complete/delete events
+- Topic: `reminders` (2 partitions, 3-day retention) — Reminder scheduling and notification events
+- Topic: `task-updates` (2 partitions, 1-day retention) — Real-time sync events for WebSocket subscribers
+- Events immutable once published; timestamps ISO8601 with timezone
+- Partition key determines consumer parallelism: use `user_id` for task-events to ensure ordering per user
+
+**Event Publishing**:
+- Backend publishes events synchronously after DB commit (no double-publish risk)
+- All events include: `event_id` (UUID), `event_type` (string), `user_id`, `timestamp`, `data` (JSON)
+- Example `task_created` event:
+  ```json
+  {
+    "event_id": "uuid",
+    "event_type": "task.created",
+    "user_id": "auth0|123",
+    "timestamp": "2026-02-04T12:34:56Z",
+    "data": { "task_id": 42, "title": "...", "due_at": "...", "priority": "high" }
+  }
+  ```
+- Publish via Dapr Pub/Sub abstraction (HTTP POST to `dapr-pubsub`), not direct Kafka client
+
+**Event Consumption**:
+- Consumer services subscribe to topics via Dapr Pub/Sub component
+- Each service: specific consumer group (`notification-service`, `recurring-task-service`)
+- At-least-once delivery; handlers must be idempotent (deduplication via `event_id`)
+- Failed processing: log error, publish to dead-letter topic (`task-events-dlq`), continue
+- No blocking operations in event handlers; use async/await throughout
+
+**Event Ordering & Guarantees**:
+- Within-partition ordering guaranteed (partition key: `user_id`)
+- Cross-partition ordering NOT guaranteed; consumers must handle out-of-order delivery
+- Example: task create before update might arrive out-of-order if different partitions; handlers verify state before applying
+
+**Monitoring & Alerting**:
+- Lag monitoring: alert if consumer lag > 60 seconds (Minikube) or > 5 minutes (OCI)
+- Topic size: alert if disk usage > 80%
+- Consumer health: track processed events per service; alert if zero for > 5 minutes
+
+### XIV. Dapr Distributed App Runtime Integration (Phase V)
+
+Phase V uses Dapr (Distributed Application Runtime) to abstract away service-to-service communication, state management, and job scheduling. Dapr runs as a sidecar in Kubernetes, providing HTTP APIs for publish/subscribe, state stores, and scheduled jobs.
+
+**Non-negotiable rules**:
+
+**Dapr Sidecar Configuration**:
+- Every backend service Pod includes Dapr sidecar (annotation: `dapr.io/enabled: "true"`)
+- Sidecar port: 3500 (HTTP) for service-to-service, pub/sub, state APIs
+- App port specified in annotation (3500 for backend, 8000 for Chat API)
+- Sidecar health check: `GET /v1.0/healthz` must return 200
+
+**Dapr Components** (Kubernetes custom resources):
+- `kafka-pubsub`: Broker connection, consumer groups, metadata (all configured in YAML)
+- `statestore-postgresql`: Connection string to Neon database; tables auto-created per app
+- `kubernetes-secrets`: Pull `DATABASE_URL`, `SENDGRID_API_KEY` from K8s Secrets
+- `scheduler`: Job scheduling for reminders (cron expressions, callback to service HTTP endpoint)
+
+**HTTP APIs Used**:
+- **Pub/Sub**: `POST http://localhost:3500/v1.0/publish/{pubsub-component}/{topic}` with JSON body
+  ```json
+  { "event_type": "task.created", "data": {...} }
+  ```
+- **State**: `POST http://localhost:3500/v1.0/state/{state-store}` to persist temporary state
+  - Used for idempotency keys, session state (not permanent data; DB is source of truth)
+- **Jobs**: `POST http://localhost:3500/v1.0-alpha1/jobs/{job-name}` to schedule reminder callbacks
+  - Dapr calls: `POST http://app-host:app-port/callbacks/reminder-trigger` at scheduled time
+
+**Async HTTP Client Setup**:
+- Wrapper class (`DaprClient`) handles all Dapr calls
+- Automatic retries: 3 attempts, exponential backoff
+- Timeout: 30 seconds for pub/sub, 60 seconds for state operations
+- Logging: all calls logged with `event_id` for tracing
+
+**Local vs. Cloud Differences**:
+- **Minikube**: Dapr sidecar injected; components reference local Kafka (Strimzi) and Neon
+- **OCI OKE**: Dapr operator installed; same component YAML; Neon connection unchanged
+
+### XV. Advanced Features & Temporal Governance (Phase V)
+
+Phase V adds recurring tasks, reminders, priority/tags, and advanced search. These features introduce temporal complexity (timezones, recurring patterns, scheduled jobs) and database schema extensions.
+
+**Non-negotiable rules**:
+
+**Recurring Tasks**:
+- Patterns: daily, weekly, monthly, custom (RRule library for calculation)
+- Database: `recurrence_pattern` (VARCHAR), `recurrence_config` (JSONB), `parent_task_id` (FK), `is_recurring` (BOOLEAN)
+- Calculation: when a recurring task is completed, calculate next occurrence via `dateutil.rrule`; create instance task; publish `task.created` event
+- Instance tasks: linked to parent via `parent_task_id`; inherit pattern/config; not separately recurring
+- End date support: `recurrence_config.end_date` (ISO8601); stop creating instances after this date
+- Acceptance: tests cover daily, weekly (multiple days), monthly, custom; edge cases (leap years, timezone DST transitions)
+
+**Reminders & Notifications**:
+- Database: `reminders` table (task_id, remind_at, reminder_type, status)
+- Types: `at_due`, `1_hour_before`, `1_day_before`, `custom`
+- Timezone handling: all times stored as TIMESTAMP WITH TIME ZONE; convert using `pytz` for display/calculation
+- Scheduling: Dapr Jobs API triggers callback at `remind_at` time; backend sends email (SendGrid) or in-app notification
+- Idempotency: track `reminder_id` in notification table to prevent duplicates
+- Retry logic: failed sends increment `retry_count`; re-attempt up to 3 times with exponential backoff
+- User experience: in-app notifications persisted; email optional (user preference)
+
+**Priority & Tags**:
+- Priority: low (1, gray), medium (2, orange), high (3, red), urgent (4, dark red) — numeric for sorting
+- Tags: many-to-many relationship (tasks ↔ tags via `task_tags` junction table)
+- Tag colors: user-defined; default palette provided
+- Bulk operations: add/remove multiple tags in single API call for performance
+- Search integration: priority and tags filterable in search; indexes on both for performance
+
+**Search, Filter, Sort**:
+- Full-text search: PostgreSQL `gin_trgm_ops` (trigram) on `title` and `description` for fuzzy matching
+- Filters (AND combined): `status`, `priority` (multiple), `tags` (multiple), `date range` (due_from, due_to), `created_by` (user isolation)
+- Sort: priority (descending = urgent first), due_at (ascending = soonest first), created_at, updated_at
+- Pagination: limit + offset; response includes `total_count` for UI pagination controls
+- Performance targets: < 200ms for searches on 10K+ tasks (indexes + query optimization required)
+- Response format: `{ "tasks": [...], "total_count": 1234, "page": 1, "page_size": 20 }`
+
+**Database Schema Extensions**:
+- `ALTER TABLE tasks`: add `recurrence_pattern`, `recurrence_config`, `parent_task_id`, `is_recurring`, `due_at`, `timezone`, `priority`, `priority_color`
+- `CREATE TABLE tags`: id, user_id (FK), name, color, description, created_at, updated_at
+- `CREATE TABLE task_tags`: task_id (FK), tag_id (FK), PRIMARY KEY (task_id, tag_id)
+- `CREATE TABLE reminders`: id, task_id (FK), remind_at, reminder_type, status, retry_count, last_retry_at, created_at, updated_at
+- `CREATE TABLE notifications`: id, user_id (FK), task_id (FK), type, message, sent_at, read_at, created_at
+- `CREATE TABLE recurrence_instances`: id, parent_task_id (FK), instance_task_id (FK), created_at, completed_at
+- Indices: due_at, priority, recurrence (parent_task_id + is_recurring), title/description (GIN for search), reminders (task_id + status), tags (user_id)
+- Migrations: idempotent SQL with IF NOT EXISTS; transaction-wrapped; version-numbered (20250203_001_recurring_tasks.sql)
+
+**Microservices for Advanced Features**:
+- **Chat API** (existing): publishes task events; integrates with Dapr for event publication
+- **Notification Service** (new): subscribes to `reminders` topic; sends emails/in-app notifications; idempotent via event_id deduplication
+- **Recurring Task Service** (new): subscribes to `task.completed` event; calculates next occurrence; creates instance task; publishes `task.created` event
+- **Search Service** (optional): dedicated service for complex queries; caches results; subscribes to task events for cache invalidation
+
+**API Endpoints (Phase V Extensions)**:
+- `POST /api/tasks/{id}/recurrence` — Create recurring pattern for task
+- `GET /api/tasks?priority=high&tags=urgent,work&due_from=2026-02-05&due_to=2026-02-15` — Advanced search/filter/sort
+- `GET /api/tasks/search?q=meeting&priority=high` — Full-text search with filters
+- `POST /api/reminders` — Create reminder for task
+- `GET /api/tags` — List all tags for user
+- `POST /api/tasks/{id}/tags` — Add tags to task (bulk)
+
+**Testing Requirements**:
+- Unit tests: recurrence pattern calculation (RRule), timezone conversions, reminder scheduling logic
+- Integration tests: task creation → event published → notification service processes → email sent (mocked)
+- Integration tests: task completion → next occurrence calculated and created → event published
+- E2E tests: full workflow from UI: create recurring task → set reminder → receive notification → view in app
+- Security tests: user isolation on all advanced features; cross-user access attempts must fail
 
 ## Security & Authentication (Foundation)
 
@@ -594,77 +746,90 @@ Before final submission:
 
 ## Sync Impact Report
 
-<!-- Generated: 2026-01-20 -->
+<!-- Generated: 2026-02-04 -->
 
 ### Version Change
-- **Old**: 2.0.0 (Phase II + Phase III integration)
-- **New**: 2.1.0 (Phase II + Phase III + Phase IV Kubernetes deployment)
+- **Old**: 2.1.0 (Phase II + Phase III + Phase IV Kubernetes)
+- **New**: 2.2.0 (Phase II + Phase III + Phase IV Kubernetes + Phase V Event-Driven Architecture)
 
 ### Rationale for MINOR Version Bump
-- Phase IV (Kubernetes/Docker/Helm orchestration) is **additive to existing Phases II–III** without breaking changes
-- New infrastructure principles govern containerization and local Minikube deployment
-- Zero rewrites of Phase II–III code; only new `/docker/` and `/k8s/` directories added
-- AI-assisted DevOps principles (Gordon, kubectl-ai, Kagent) introduce new tooling governance
-- Monorepo structure expanded to include infrastructure specifications and manifests
+- Phase V (Kafka, Dapr, advanced features, microservices) is **additive to existing Phases II–IV** without breaking changes
+- New event-driven architecture and temporal governance principles
+- Zero rewrites of Phase II–IV code; only new services and Kafka topics added
+- Microservices orchestration and state management add new deployment patterns
+- API endpoints extended with advanced features (recurring, reminders, tags, search) but Phase II–III endpoints unchanged
 - Version bump type: MINOR (new principles/sections, no removed principles, backward compatible)
 
 ### Modified Principles
 
 | Old Title | New Title | Changes |
 |-----------|-----------|---------|
-| V. Monorepo Structure | V. Modular Architecture & Monorepo Structure | Added `/docker/` and `/k8s/` directories; emphasized Phase IV non-invasiveness |
+| None | XIII. Event-Driven Architecture & Kafka Streaming | NEW principle for Phase V |
+| None | XIV. Dapr Distributed App Runtime Integration | NEW principle for Phase V |
+| None | XV. Advanced Features & Temporal Governance | NEW principle for Phase V |
 
 ### New Principles & Sections
 
 | Principle | Content | Scope |
 |-----------|---------|-------|
-| XII. Cloud-Native Containerization & Orchestration | Docker multi-stage builds, Kubernetes/Helm charts, Minikube deployment, secrets management, AI-assisted DevOps (Gordon, kubectl-ai, Kagent) | Phase IV infrastructure |
+| XIII. Event-Driven Architecture & Kafka Streaming | Kafka topics, event publishing/consumption patterns, idempotency, ordering guarantees, monitoring, alerting | Phase V streaming |
+| XIV. Dapr Distributed App Runtime Integration | Sidecar configuration, component YAML, HTTP APIs (pub/sub, state, jobs), async client wrapper, local vs. cloud differences | Phase V distributed runtime |
+| XV. Advanced Features & Temporal Governance | Recurring tasks (RRule, patterns), reminders (timezone, scheduling), priority/tags, search/filter/sort, database schema extensions, microservices, API endpoints, testing | Phase V features |
 
 ### Added Sections
 
-- XII. Cloud-Native Containerization & Orchestration (Docker, Kubernetes, Helm, Minikube, secret management, AI DevOps, validation)
-- Updated monorepo structure with `/docker/` and `/k8s/` directories and `/specs/infra/` specifications
+- XIII. Event-Driven Architecture & Kafka Streaming (topics, event schemas, publishing, consumption, monitoring)
+- XIV. Dapr Distributed App Runtime Integration (sidecars, components, HTTP APIs, client wrapper)
+- XV. Advanced Features & Temporal Governance (recurring, reminders, tags, search, DB schema, microservices, APIs, testing)
 
 ### Removed Sections
 
-- None (purely additive to Phases II–III foundation)
+- None (purely additive to Phases II–IV foundation)
 
 ### Templates Requiring Updates
 
 | Template | Status | Notes |
 |----------|--------|-------|
-| `.specify/templates/spec-template.md` | ⚠ Pending | Add Phase IV infrastructure spec sections (Dockerfile design, Helm chart structure, Minikube config) |
-| `.specify/templates/plan-template.md` | ⚠ Pending | Add infrastructure planning section; Docker/Helm/Minikube design decisions |
-| `.specify/templates/tasks-template.md` | ⚠ Pending | Add task types for Dockerfile creation, Helm chart implementation, k8s manifest generation, validation |
-| `/README.md` (root) | ⚠ Pending | Add Phase IV overview, Minikube setup instructions, demo walkthrough, Gordon/kubectl-ai usage examples |
-| `/frontend/CLAUDE.md` | ✅ No change | Phase IV uses existing Next.js code; no frontend-specific guidance needed |
-| `/backend/CLAUDE.md` | ✅ No change | Phase IV uses existing FastAPI code; no backend-specific guidance needed |
+| `.specify/templates/spec-template.md` | ⚠ Pending | Add Phase V feature spec sections (recurring patterns, Kafka schemas, Dapr components, reminder logic) |
+| `.specify/templates/plan-template.md` | ⚠ Pending | Add event-driven planning section; microservice design decisions; Kafka topic planning |
+| `.specify/templates/tasks-template.md` | ⚠ Pending | Add task types for: recurring task implementation, reminder scheduling, Kafka producer/consumer setup, Dapr component deployment |
+| `/README.md` (root) | ⚠ Pending | Add Phase V overview, advanced features, Kafka/Dapr architecture, event flow diagrams |
+| `/backend/CLAUDE.md` | ⚠ Pending | Add Kafka publisher patterns, Dapr client wrapper usage, event schema definitions, consumer service patterns |
+| `/CLAUDE.md` (root) | ⚠ Pending | Add Phase V workflow guidance; event-driven development patterns; Dapr abstraction conventions |
 
 ### Follow-Up TODOs
 
-- [ ] Create `specs/infra/minikube-deployment.md` — step-by-step local deployment guide with all secrets, image build, Helm install commands
-- [ ] Create `specs/infra/helm-charts.md` — design document for frontend & backend Helm charts (structure, values, templates)
-- [ ] Create `specs/infra/docker-gordon.md` — Dockerfile generation strategy using Gordon AI (prompts, optimization patterns)
-- [ ] Create `specs/infra/ai-devops.md` — kubectl-ai and Kagent usage patterns (manifest generation, debugging, cluster health)
-- [ ] Create `/docker/frontend.Dockerfile` — multi-stage Node 20-alpine → nginx build
-- [ ] Create `/docker/backend.Dockerfile` — multi-stage Python 3.12-slim → uvicorn build
-- [ ] Create `/k8s/helm-charts/todo-frontend/` — full Helm chart structure and templates
-- [ ] Create `/k8s/helm-charts/todo-backend/` — full Helm chart structure and templates
-- [ ] Create `/k8s/secrets/` — secret templates (never commit real values)
-- [ ] Update `/README.md` — add Phase IV section with Minikube + Helm demo steps
-- [ ] Create `.env.example` updates — ensure DOCKER_* and K8S_* variables documented
-- [ ] Validate deployment: pods running, frontend accessible, chatbot working, DB connected
-- [ ] Demonstrate AI tool usage: show Gordon Dockerfile prompts, kubectl-ai manifest generation, Kagent cluster analysis in commit history
+- [ ] Create `specs/features/phase-v-advanced-features.spec.md` — Recurring, reminders, tags, search specifications
+- [ ] Create `specs/architecture/kafka-architecture.spec.md` — Kafka topic design, event schemas, partitioning strategy
+- [ ] Create `specs/architecture/dapr-integration.spec.md` — Dapr components, HTTP APIs, state management patterns
+- [ ] Create `backend/services/recurring_tasks.py` — Recurring task service (RRule calculation, instance creation, event publishing)
+- [ ] Create `backend/services/notifications.py` — Notification service (reminder scheduling, email/in-app sending, idempotency)
+- [ ] Create `backend/services/tags_service.py` — Tag management (CRUD, bulk operations, filtering)
+- [ ] Create `backend/services/search_service.py` — Full-text search with filters and sorting
+- [ ] Create `backend/kafka_publisher.py` — Kafka event publisher wrapper with Dapr abstraction
+- [ ] Create `notification-service/` directory — Dedicated notification microservice (FastAPI app)
+- [ ] Create `recurring-task-service/` directory — Dedicated recurring task microservice (FastAPI app)
+- [ ] Create `k8s/kafka/kafka-cluster.yaml` — Strimzi Kafka cluster manifest for Minikube
+- [ ] Create `k8s/kafka/topics.yaml` — Kafka topics manifest (task-events, reminders, task-updates)
+- [ ] Create `k8s/dapr/kafka-pubsub.yaml` — Dapr Kafka pub/sub component configuration
+- [ ] Create `k8s/dapr/statestore.yaml` — Dapr PostgreSQL state store component
+- [ ] Create `k8s/dapr/scheduler.yaml` — Dapr scheduler component for reminder jobs
+- [ ] Create database migration `20250203_001_recurring_tasks.sql` — Schema extensions for Phase V
+- [ ] Update `/backend/CLAUDE.md` — Add Kafka/Dapr patterns and microservice guidance
+- [ ] Update `/README.md` — Add Phase V overview, event flow diagrams, Kafka/Dapr setup
+- [ ] Create E2E tests for recurring tasks, reminders, tags, search workflows
 
 ### Backward Compatibility
 
-- **✅ No breaking changes**: Phase II–III code untouched; Phase IV is purely additive infrastructure
-- **✅ Development workflow unchanged**: Developers can still `npm run dev` and `python -m uvicorn` locally without Kubernetes
-- **✅ Specs remain the same**: Existing Phase II–III specs in `/specs/` apply without modification
-- **✅ Database unchanged**: Neon PostgreSQL connection via `DATABASE_URL` secret in Kubernetes; same as local `.env`
-- **✅ Authentication unchanged**: JWT via Better Auth; same `BETTER_AUTH_SECRET` used by local and Kubernetes deployments
-- **✅ API endpoints unchanged**: Phase II CRUD and Phase III chat endpoints work identically
+- **✅ No breaking changes**: Phase II–IV code untouched; Phase V is purely additive features
+- **✅ Existing Phase II CRUD unchanged**: Task endpoints work identically; advanced filters optional
+- **✅ Existing Phase III chat unchanged**: Chat endpoint unchanged; MCP tools extended with new task properties
+- **✅ Existing Phase IV deployment unchanged**: Minikube + Helm charts work; Kafka/Dapr optional add-ons
+- **✅ Database backward compatible**: New columns added via migration; existing columns unchanged; no deletions
+- **✅ API backward compatible**: New endpoints for advanced features; existing Phase II CRUD endpoints unchanged
+- **✅ Authentication unchanged**: JWT/Better Auth unchanged; new services use same auth mechanism
+- **✅ Dapr abstraction**: Services communicate via Dapr sidecar (HTTP), not direct Kafka client; abstraction future-proof
 
 ---
 
-**Version**: 2.1.0 | **Ratified**: 2026-01-12 | **Last Amended**: 2026-01-20
+**Version**: 2.2.0 | **Ratified**: 2026-01-12 | **Last Amended**: 2026-02-04

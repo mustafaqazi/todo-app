@@ -1,0 +1,278 @@
+# T049: Dapr Components Configuration
+# Dapr building blocks for event-driven microservices
+# Components: PubSub (Kafka), StateStore (PostgreSQL), Secrets, Scheduler
+
+---
+
+# ========== PubSub Component: Kafka ==========
+# Used by: Chat API (publisher), Notification Service (subscriber), Recurring Task Service (subscriber)
+# Purpose: Event streaming between microservices
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub
+  namespace: todo-app
+  labels:
+    component-type: pubsub
+    backing-service: kafka
+spec:
+  type: pubsub.kafka
+
+  # Version and metadata
+  version: v1
+  metadata:
+  # Kafka broker addresses (via Strimzi service)
+  - name: brokers
+    value: "kafka-bootstrap.kafka.svc.cluster.local:9092"
+
+  # Kafka consumer configuration
+  - name: consumerGroup
+    value: "dapr-consumer-group"
+
+  - name: initialOffset
+    value: "newest"  # Start from latest messages (change to "oldest" for replaying events)
+
+  - name: authRequired
+    value: "false"   # Set to "true" and add SASL config for secured clusters
+
+  # SASL authentication (uncomment for production)
+  # - name: saslUsername
+  #   value: "kafka-user"
+  # - name: saslPassword
+  #   secretKeyRef:
+  #     name: kafka-credentials
+  #     key: password
+  # - name: saslMechanism
+  #   value: "SCRAM-SHA-512"
+
+  # TLS configuration (uncomment for production)
+  # - name: tlsEnabled
+  #   value: "true"
+  # - name: caCert
+  #   secretKeyRef:
+  #     name: kafka-ca-cert
+  #     key: ca.crt
+
+  # Throttling and flow control
+  - name: consumerFetchMin
+    value: "1024"    # Minimum bytes per fetch
+
+  - name: fetchDefault
+    value: "1048576" # Default fetch size: 1MB
+
+  # Partitioning strategy (use user_id to partition by user)
+  - name: partitionKey
+    value: "user_id"  # Events partitioned by user for ordering
+
+  # Error handling
+  - name: maxMessageBytes
+    value: "1048576"  # Max message size: 1MB
+
+  # Dapr's built-in retry behavior (exponential backoff)
+  - name: retryInterval
+    value: "100ms"   # Initial retry delay
+
+  - name: retryAttempts
+    value: "3"       # Number of retries before giving up
+
+  # Scopes: which services can use this component
+  scopes:
+  - chat-api
+  - notification-service
+  - recurring-task-service
+
+---
+
+# ========== StateStore Component: PostgreSQL ==========
+# Used by: Notification Service, Recurring Task Service
+# Purpose: Idempotency tracking, state management
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+  namespace: todo-app
+  labels:
+    component-type: state
+    backing-service: postgresql
+spec:
+  type: state.postgresql
+
+  version: v1
+
+  metadata:
+  # PostgreSQL connection string
+  - name: connectionString
+    secretKeyRef:
+      name: app-secrets
+      key: DATABASE_PASSWORD
+    # Format: "user=todo_user password=<PASSWORD> host=postgres.todo-app.svc.cluster.local port=5432 dbname=todo_db"
+    # Use environment variable to construct: "user=todo_user password=${DATABASE_PASSWORD} host=postgres.todo-app.svc.cluster.local port=5432 dbname=todo_db"
+
+  # Connection pooling
+  - name: maxOpenConnections
+    value: "20"
+
+  - name: maxIdleConnections
+    value: "5"
+
+  - name: connectionMaxLifetime
+    value: "5m"
+
+  # State store table name
+  - name: tableName
+    value: "dapr_state"
+
+  # Metadata table (for tracking)
+  - name: metadataTableName
+    value: "dapr_metadata"
+
+  # Cleanupinterval
+  - name: cleanupInterval
+    value: "3600s"   # 1 hour
+
+  # Scopes: which services can use this component
+  scopes:
+  - notification-service
+  - recurring-task-service
+
+---
+
+# ========== Secrets Component: Kubernetes Secrets ==========
+# Used by: All services
+# Purpose: Access to sensitive data (API keys, passwords, certificates)
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kubernetes-secrets
+  namespace: todo-app
+  labels:
+    component-type: secretstore
+    backing-service: kubernetes
+spec:
+  type: secretstores.kubernetes
+
+  version: v1
+
+  metadata:
+  - name: auth
+    value: "pod"  # Use pod identity/service account
+
+  # Scopes: which services can access secrets
+  scopes:
+  - chat-api
+  - notification-service
+  - recurring-task-service
+
+---
+
+# ========== Scheduler Component: Dapr Jobs API (optional) ==========
+# Used by: Reminders Service (via Chat API)
+# Purpose: Schedule reminder notifications at specific times
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: scheduler
+  namespace: todo-app
+  labels:
+    component-type: scheduler
+spec:
+  type: scheduler.dapr
+
+  version: v1
+
+  metadata:
+  # Scheduler configuration
+  - name: pollInterval
+    value: "1m"     # Check for scheduled jobs every minute
+
+  - name: maxActiveJobs
+    value: "100"    # Maximum concurrent scheduled jobs
+
+  - name: jobPersistence
+    value: "false"  # Disable persistence for Minikube (use true for production)
+
+  # Scopes
+  scopes:
+  - chat-api
+
+---
+
+# ========== Service Invocation Configuration ==========
+# Enables direct service-to-service communication via Dapr
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: daprConfig
+  namespace: todo-app
+spec:
+  tracing:
+    samplingRate: "1.0"  # Trace all requests (reduce for production)
+    jaeger:
+      endpointAddress: "http://jaeger.monitoring.svc.cluster.local:14268/api/traces"
+
+  api:
+    allowed:
+    - name: '*'
+      version: v1.0
+
+  mtls:
+    enabled: false  # Enable for production: true
+
+  # Rate limiting
+  httpPipeline:
+    handlers:
+    - name: "ratelimit"
+      type: "middleware.http.ratelimit"
+      version: v1
+      metadata:
+      - name: "maxRequestsPerSecond"
+        value: "1000"
+
+  # CORS for Dapr API
+  cors:
+    allowedOrigins:
+    - "http://localhost:3000"
+    - "http://localhost:3001"
+    - "http://127.0.0.1:3000"
+
+---
+
+# ========== Authorization Policy ==========
+# Restricts which services can invoke which operations
+apiVersion: dapr.io/v1alpha1
+kind: ResiliencyPolicy
+metadata:
+  name: dapr-resilience
+  namespace: todo-app
+spec:
+  policies:
+    timeouts:
+      general: 15s
+      important: 30s
+    retries:
+      general:
+        policy: exponential
+        duration: 100ms
+        maxRetries: 3
+      important:
+        policy: exponential
+        duration: 100ms
+        maxRetries: 5
+  targets:
+    services:
+    - name: "chat-api"
+      timeout: important
+      retry: important
+    - name: "notification-service"
+      timeout: important
+      retry: important
+    - name: "recurring-task-service"
+      timeout: important
+      retry: important
+    components:
+    - name: "pubsub"
+      timeout: important
+      retry: important
+    - name: "statestore"
+      timeout: important
+      retry: important

@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Next.js 16+ Frontend
-# Generated via spec-driven development (T015)
-# Based on docker-gordon.md best practices
+# Using standalone output for minimal production image
+# Based on Next.js official Docker example
 
 # ============================================================================
 # BUILD STAGE: Compile Next.js application
@@ -14,133 +14,45 @@ COPY frontend/package*.json ./
 COPY frontend/yarn.lock* frontend/pnpm-lock.yaml* ./
 
 # Install dependencies
-# Use npm install to ensure all dependencies are resolved
 RUN npm install --legacy-peer-deps
 
 # Copy application code from frontend directory
 COPY frontend/ .
 
-# Build Next.js application
-# This generates .next directory with optimized artifacts
+# Build Next.js application with standalone output
+# This generates .next/standalone with minimal Node.js server
 RUN npm run build
 
 # ============================================================================
-# RUNTIME STAGE: Serve compiled application with nginx
+# RUNTIME STAGE: Minimal Node.js runtime
 # ============================================================================
-FROM nginx:alpine
-
-# Security: Create non-root user (UID 1000)
-# Required by Kubernetes Pod Security Standards and constitution
-RUN addgroup -g 1000 appuser && adduser -D -u 1000 -G appuser appuser
+FROM node:20-alpine AS runner
 
 WORKDIR /app
 
-# Copy compiled Next.js artifacts from builder stage
-COPY --from=builder /app/.next /usr/share/nginx/html/.next
-COPY --from=builder /app/public /usr/share/nginx/html/public
-COPY --from=builder /app/node_modules /usr/share/nginx/html/node_modules
+# Set production environment
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-# Copy nginx configuration (serve Next.js with SPA routing)
-# This config ensures all routes are served by Next.js (SPA)
-COPY <<'EOF' /etc/nginx/nginx.conf
-worker_processes auto;
-error_log /tmp/nginx_error.log warn;
-pid /tmp/nginx.pid;
-
-events {
-    worker_connections 1024;
-}
-
-http {
-    include /etc/nginx/mime.types;
-    default_type application/octet-stream;
-
-    # Use /tmp for cache directories (writable by non-root)
-    client_body_temp_path /tmp/client_temp;
-    proxy_temp_path /tmp/proxy_temp;
-    fastcgi_temp_path /tmp/fastcgi_temp;
-    uwsgi_temp_path /tmp/uwsgi_temp;
-    scgi_temp_path /tmp/scgi_temp;
-
-    log_format main '$remote_addr - $remote_user [$time_local] "$request" '
-                    '$status $body_bytes_sent "$http_referer" '
-                    '"$http_user_agent" "$http_x_forwarded_for"';
-
-    access_log /tmp/nginx_access.log main;
-
-    sendfile on;
-    tcp_nopush on;
-    tcp_nodelay on;
-    keepalive_timeout 65;
-    types_hash_max_size 2048;
-    client_max_body_size 20M;
-
-    gzip on;
-    gzip_vary on;
-    gzip_proxied any;
-    gzip_comp_level 6;
-    gzip_types text/plain text/css text/xml text/javascript
-               application/json application/javascript application/xml+rss
-               application/rss+xml application/atom+xml image/svg+xml
-               text/x-js text/x-component text/x-cross-domain-policy;
-
-    server {
-        listen 80;
-        server_name _;
-
-        root /usr/share/nginx/html;
-        index index.html;
-
-        # Health check endpoint (required for Kubernetes probes)
-        location /health {
-            access_log off;
-            return 200 "healthy\n";
-            add_header Content-Type text/plain;
-        }
-
-        # SPA routing: serve index.html for all routes (Next.js handles routing)
-        location / {
-            try_files $uri $uri/ /index.html;
-        }
-
-        # Static assets: cache aggressively
-        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-            expires 1y;
-            add_header Cache-Control "public, immutable";
-            add_header Pragma "public";
-        }
-
-        # Deny access to hidden files
-        location ~ /\. {
-            deny all;
-            access_log off;
-            log_not_found off;
-        }
-    }
-}
-EOF
-
-# Set permissions for nginx html directory (required for non-root user)
-# Using /tmp for all writable directories (pid, logs, cache) so no extra setup needed
-RUN chown -R appuser:appuser /usr/share/nginx/html
-
-# Copy application files with correct ownership
-COPY --chown=appuser:appuser . .
+# Use existing node user (UID 1000) for security
+# Copy standalone build from builder
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
 
 # Switch to non-root user
-USER appuser
+USER node
 
-# Expose port 80 (HTTP)
-EXPOSE 80
+# Expose port 3000 (Next.js default)
+EXPOSE 3000
 
 # Health check for Kubernetes
-# Interval: 30s, Timeout: 3s, Retries: 3
-# Ready if GET /health returns 200
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost/health || exit 1
+    CMD wget --quiet --tries=1 --spider http://localhost:3000/ || exit 1
 
-# Start nginx in foreground mode (required for Docker containers)
-CMD ["nginx", "-g", "daemon off;"]
+# Start Next.js standalone server
+CMD ["node", "server.js"]
 
 # ============================================================================
 # Image Metadata

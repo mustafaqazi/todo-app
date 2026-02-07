@@ -1,0 +1,145 @@
+# T048: Kafka Cluster Configuration (Strimzi Operator)
+# Deploy Apache Kafka for event streaming via Strimzi KafkaCluster resource
+# Minikube: 1 broker replica, 3 topic replicas (conservative for dev environment)
+# Production: 3+ broker replicas, appropriate replication factor
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels:
+    app: kafka
+    phase: 5
+
+---
+
+# Kafka Broker Configuration
+# Strimzi automatically creates necessary ConfigMaps and StatefulSets
+apiVersion: kafka.strimzi.io/v1beta2
+kind: Kafka
+metadata:
+  name: kafka
+  namespace: kafka
+  labels:
+    app: kafka
+    version: 3.5.0
+  annotations:
+    description: "Event streaming platform for Phase 5 microservices"
+
+spec:
+  # ========== Kafka Brokers ==========
+  kafka:
+    # Single broker for Minikube; use 3+ for production
+    replicas: 1
+
+    # Storage configuration
+    storage:
+      type: ephemeral  # Use persistent for production: type: persistent-claim
+      # For production: uncomment below
+      # size: 50Gi
+      # class: standard
+      # storageClass: gp2-fast
+
+    # Broker configuration
+    config:
+      # Log retention policy
+      log.retention.hours: 168           # 7 days retention
+      log.retention.bytes: 1073741824    # 1GB limit
+      # Compression for efficient storage
+      compression.type: snappy
+      # Auto topic creation (development convenience)
+      auto.create.topics.enable: "true"
+      # Cleanup policy for topics without explicit retention
+      log.cleanup.policy: delete
+      # Server config
+      num.network.threads: 8
+      num.io.threads: 8
+      socket.send.buffer.bytes: 102400
+      socket.receive.buffer.bytes: 102400
+      socket.request.max.bytes: 104857600
+
+    # Pod resource limits
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+
+    # Rack awareness for Minikube (maps to node topology)
+    rack:
+      topologyKey: kubernetes.io/hostname
+
+    # JVM options for performance
+    jvmOptions:
+      -Xms: 1024m
+      -Xmx: 1024m
+      -XX: +UseG1GC
+
+    # Listener configuration for internal cluster communication
+    listeners:
+    - name: plain
+      port: 9092
+      type: internal
+      tls: false
+    - name: tls
+      port: 9093
+      type: internal
+      tls: true
+
+  # ========== Zookeeper (Kafka coordination) ==========
+  zookeeper:
+    # Single Zookeeper replica for Minikube; use 3+ for production
+    replicas: 1
+
+    storage:
+      type: ephemeral
+      # For production: uncomment below
+      # size: 20Gi
+      # class: standard
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+    jvmOptions:
+      -Xms: 256m
+      -Xmx: 512m
+
+  # ========== Kraft Mode (optional, newer Kafka without Zookeeper) ==========
+  # Uncomment for Kafka 3.3+ with KRaft (Kafka Raft consensus)
+  # Note: Requires Strimzi 0.31+
+  # kraft:
+  #   enabled: true
+
+  # ========== Cruise Control (optional, for cluster rebalancing) ==========
+  # cruiseControl:
+  #   brokerCapacity:
+  #     - cpu: 1000m
+  #       memory: 1Gi
+  #       disk: 100Gi
+
+  # ========== Cluster Metadata ==========
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}
+
+---
+
+# Storage Class for persistent Kafka brokers (production)
+# Uncomment for production deployments
+# apiVersion: storage.k8s.io/v1
+# kind: StorageClass
+# metadata:
+#   name: kafka-storage
+# provisioner: kubernetes.io/aws-ebs  # or other provisioner
+# parameters:
+#   type: gp2
+#   iops: "3000"
+#   throughput: "125"
+# allowVolumeExpansion: true

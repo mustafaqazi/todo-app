@@ -1,0 +1,197 @@
+# T047: RBAC (Role-Based Access Control)
+# Defines minimal required permissions for each service
+# Principle: Least privilege - each service gets only what it needs
+
+---
+
+# Chat API Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: chat-api
+  namespace: todo-app
+  labels:
+    app: chat-api
+    phase: 5
+rules:
+# Allow reading secrets (for API keys)
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list"]
+  resourceNames: ["app-secrets"]  # Restrict to specific secret
+
+# Allow reading configmaps (for configuration)
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list"]
+  resourceNames: ["app-config"]  # Restrict to specific configmap
+
+---
+
+# Chat API RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: chat-api
+  namespace: todo-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: chat-api
+subjects:
+- kind: ServiceAccount
+  name: chat-api
+  namespace: todo-app
+
+---
+
+# Notification Service Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: notification-service
+  namespace: todo-app
+  labels:
+    app: notification-service
+    phase: 5
+rules:
+# Allow reading secrets
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list"]
+  resourceNames: ["app-secrets"]
+
+# Allow reading configmaps
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list"]
+  resourceNames: ["app-config"]
+
+---
+
+# Notification Service RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: notification-service
+  namespace: todo-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: notification-service
+subjects:
+- kind: ServiceAccount
+  name: notification-service
+  namespace: todo-app
+
+---
+
+# Recurring Task Service Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: recurring-task-service
+  namespace: todo-app
+  labels:
+    app: recurring-task-service
+    phase: 5
+rules:
+# Allow reading secrets
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list"]
+  resourceNames: ["app-secrets"]
+
+# Allow reading configmaps
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list"]
+  resourceNames: ["app-config"]
+
+---
+
+# Recurring Task Service RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: recurring-task-service
+  namespace: todo-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: recurring-task-service
+subjects:
+- kind: ServiceAccount
+  name: recurring-task-service
+  namespace: todo-app
+
+---
+
+# PostgreSQL Role (read-only access to secrets for password)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get"]
+  resourceNames: ["app-secrets"]
+
+---
+
+# PostgreSQL RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: postgres
+  namespace: todo-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: postgres
+subjects:
+- kind: ServiceAccount
+  name: postgres
+  namespace: todo-app
+
+---
+
+# Dapr Control Plane Access (cluster-wide for operator)
+# ClusterRole for Dapr operator service accounts
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dapr-operator-todo-app
+  labels:
+    app: dapr
+    phase: 5
+rules:
+# Allow Dapr to read components and configurations
+- apiGroups: ["dapr.io"]
+  resources: ["components", "configurations", "resiliencypolicies"]
+  verbs: ["get", "list", "watch"]
+
+# Allow Dapr to update component status
+- apiGroups: ["dapr.io"]
+  resources: ["components/status"]
+  verbs: ["patch", "update"]
+
+---
+
+# Dapr ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dapr-operator-todo-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dapr-operator-todo-app
+subjects:
+- kind: ServiceAccount
+  name: dapr-operator
+  namespace: dapr-system

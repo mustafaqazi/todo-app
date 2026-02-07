@@ -1,0 +1,254 @@
+---
+# Phase 6A: Prometheus Alert Rules
+# Alerts for pod restarts, latency spikes, error rates, and Kafka lag
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-alert-rules
+  namespace: monitoring
+  labels:
+    app: prometheus
+    phase: "6A"
+data:
+  alert-rules.yml: |
+    groups:
+      # Pod restart alerts
+      - name: pod_restart_alerts
+        interval: 1m
+        rules:
+          - alert: PodRestartingTooOften
+            expr: |
+              rate(kube_pod_container_status_restarts_total{namespace=~"todo-app|monitoring"}[1h]) > 0.05
+            for: 5m
+            labels:
+              severity: warning
+              service: kubernetes
+            annotations:
+              summary: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is restarting too often"
+              description: "Pod {{ $labels.pod }} has restarted {{ $value | humanize }} times per second over the last hour. Threshold is 0.05 (3 per hour)."
+
+          - alert: PodCrashLooping
+            expr: |
+              rate(kube_pod_container_status_restarts_total{namespace=~"todo-app|monitoring"}[15m]) > 0.1
+            for: 5m
+            labels:
+              severity: critical
+              service: kubernetes
+            annotations:
+              summary: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is crash looping"
+              description: "Pod {{ $labels.pod }} has restarted {{ $value | humanize }} times per second. Manual intervention may be required."
+
+      # API latency alerts
+      - name: api_latency_alerts
+        interval: 1m
+        rules:
+          - alert: ChatAPIHighLatency
+            expr: |
+              histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="chat-api"}[5m])) > 0.5
+            for: 5m
+            labels:
+              severity: warning
+              service: chat-api
+            annotations:
+              summary: "Chat API p95 latency > 500ms"
+              description: "Chat API p95 latency is {{ $value | humanizeFloat \"0.000\" }}s (threshold: 500ms). Check application performance."
+
+          - alert: ChatAPICriticalLatency
+            expr: |
+              histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{job="chat-api"}[5m])) > 1.0
+            for: 2m
+            labels:
+              severity: critical
+              service: chat-api
+            annotations:
+              summary: "Chat API p99 latency > 1s (critical)"
+              description: "Chat API p99 latency is {{ $value | humanizeFloat \"0.000\" }}s. Users may experience timeouts."
+
+          - alert: NotificationServiceHighLatency
+            expr: |
+              histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="notification-service"}[5m])) > 0.5
+            for: 5m
+            labels:
+              severity: warning
+              service: notification-service
+            annotations:
+              summary: "Notification Service p95 latency > 500ms"
+              description: "Notification Service p95 latency is {{ $value | humanizeFloat \"0.000\" }}s."
+
+      # Error rate alerts
+      - name: error_rate_alerts
+        interval: 1m
+        rules:
+          - alert: ChatAPIHighErrorRate
+            expr: |
+              rate(http_requests_total{job="chat-api",status=~"5.."}[5m]) / rate(http_requests_total{job="chat-api"}[5m]) > 0.05
+            for: 5m
+            labels:
+              severity: warning
+              service: chat-api
+            annotations:
+              summary: "Chat API error rate > 5%"
+              description: "Chat API 5xx error rate is {{ $value | humanizePercentage }} (threshold: 5%). Check application logs."
+
+          - alert: ChatAPICriticalErrorRate
+            expr: |
+              rate(http_requests_total{job="chat-api",status=~"5.."}[5m]) / rate(http_requests_total{job="chat-api"}[5m]) > 0.10
+            for: 2m
+            labels:
+              severity: critical
+              service: chat-api
+            annotations:
+              summary: "Chat API error rate > 10% (critical)"
+              description: "Chat API 5xx error rate is {{ $value | humanizePercentage }}. Service is degraded."
+
+          - alert: NotificationServiceErrorRate
+            expr: |
+              rate(http_requests_total{job="notification-service",status=~"5.."}[5m]) / rate(http_requests_total{job="notification-service"}[5m]) > 0.05
+            for: 5m
+            labels:
+              severity: warning
+              service: notification-service
+            annotations:
+              summary: "Notification Service error rate > 5%"
+              description: "Notification Service 5xx error rate is {{ $value | humanizePercentage }}."
+
+      # Resource alerts
+      - name: resource_alerts
+        interval: 1m
+        rules:
+          - alert: PodHighCPUUsage
+            expr: |
+              rate(container_cpu_usage_seconds_total{namespace=~"todo-app|monitoring"}[5m]) > 0.8
+            for: 5m
+            labels:
+              severity: warning
+              service: kubernetes
+            annotations:
+              summary: "Pod {{ $labels.pod }} CPU usage > 80%"
+              description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} has CPU usage of {{ $value | humanizePercentage }}."
+
+          - alert: PodHighMemoryUsage
+            expr: |
+              container_memory_usage_bytes{namespace=~"todo-app|monitoring"} / container_spec_memory_limit_bytes > 0.85
+            for: 5m
+            labels:
+              severity: warning
+              service: kubernetes
+            annotations:
+              summary: "Pod {{ $labels.pod }} memory usage > 85%"
+              description: "Pod {{ $labels.pod }} memory usage is {{ $value | humanizePercentage }}. Pod may be OOMKilled."
+
+          - alert: NodeDiskPressure
+            expr: |
+              kube_node_status_condition{condition="DiskPressure",status="true"} == 1
+            for: 5m
+            labels:
+              severity: warning
+              service: kubernetes
+            annotations:
+              summary: "Node {{ $labels.node }} has disk pressure"
+              description: "Node {{ $labels.node }} is experiencing disk pressure. Storage may be running out."
+
+      # Database alerts
+      - name: database_alerts
+        interval: 1m
+        rules:
+          - alert: DatabaseConnectionPoolExhausted
+            expr: |
+              pg_stat_activity_count{state="active"} / pg_settings_max_connections > 0.8
+            for: 5m
+            labels:
+              severity: warning
+              service: postgresql
+            annotations:
+              summary: "PostgreSQL connection pool > 80% full"
+              description: "Active connections: {{ $value | humanize }}. Database may have connection leak."
+
+          - alert: DatabaseSlowQueries
+            expr: |
+              rate(pg_stat_statements_mean_exec_time{query=~"SELECT.*"}[5m]) > 1000
+            for: 5m
+            labels:
+              severity: warning
+              service: postgresql
+            annotations:
+              summary: "Slow database queries detected (>1s)"
+              description: "Mean query execution time: {{ $value | humanizeFloat \"0.0\" }}ms."
+
+      # Kafka alerts
+      - name: kafka_alerts
+        interval: 1m
+        rules:
+          - alert: KafkaConsumerLagHigh
+            expr: |
+              kafka_consumergroup_lag{group=~"todo-app.*"} > 60
+            for: 5m
+            labels:
+              severity: warning
+              service: kafka
+            annotations:
+              summary: "Kafka consumer lag > 60 seconds"
+              description: "Consumer group {{ $labels.group }} lag is {{ $value }} seconds. Messages may be delayed."
+
+          - alert: KafkaConsumerLagCritical
+            expr: |
+              kafka_consumergroup_lag{group=~"todo-app.*"} > 300
+            for: 2m
+            labels:
+              severity: critical
+              service: kafka
+            annotations:
+              summary: "Kafka consumer lag > 5 minutes (critical)"
+              description: "Consumer lag is {{ $value }}s. Processing is severely delayed."
+
+          - alert: KafkaBrokerDown
+            expr: |
+              up{job="kafka-broker"} == 0
+            for: 2m
+            labels:
+              severity: critical
+              service: kafka
+            annotations:
+              summary: "Kafka broker {{ $labels.instance }} is down"
+              description: "Kafka broker is not responding. Check cluster health."
+
+---
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: todo-app-alerts
+  namespace: monitoring
+  labels:
+    prometheus: kube-prometheus
+    role: alert-rules
+    phase: "6A"
+spec:
+  groups:
+  - name: todo-app.rules
+    interval: 30s
+    rules:
+    - alert: TaskAPIUnhealthy
+      expr: |
+        up{job="chat-api"} == 0
+      for: 2m
+      annotations:
+        summary: "Chat API is unhealthy"
+        description: "Chat API endpoint is not responding"
+
+    - alert: RecurringTaskServiceDown
+      expr: |
+        up{job="recurring-task-service"} == 0
+      for: 2m
+      annotations:
+        summary: "Recurring Task Service is down"
+        description: "Recurring Task Service is not responding"
+
+    - alert: NotificationServiceDown
+      expr: |
+        up{job="notification-service"} == 0
+      for: 2m
+      annotations:
+        summary: "Notification Service is down"
+        description: "Notification Service is not responding"

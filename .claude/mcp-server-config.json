@@ -1,0 +1,264 @@
+{
+  "mcp_server": {
+    "name": "Phase V MCP Server",
+    "description": "Model Context Protocol Server with Phase V specialized agents and skills",
+    "version": "1.0.0",
+    "environment": "production",
+    "enabled": true,
+    "registered_skills": [
+      {
+        "id": "phase-v-spec-generator",
+        "name": "Phase V Spec Generator",
+        "type": "specification-generation",
+        "description": "Generates all 5 Phase V specifications in parallel with full architectures and acceptance criteria",
+        "path": ".claude/Skills/PHASE-V-SPEC-GENERATOR",
+        "enabled": true,
+        "priority": 1,
+        "triggers": [
+          "Generate Phase V specs",
+          "Create Phase V specifications",
+          "Setup Phase V spec files"
+        ]
+      },
+      {
+        "id": "phase-v-code-generator",
+        "name": "Phase V Code Generator",
+        "type": "code-generation",
+        "description": "Generates production-ready backend, frontend, and integration code for Phase V features",
+        "path": ".claude/Skills/PHASE-V-CODE-GENERATOR",
+        "enabled": true,
+        "priority": 2,
+        "triggers": [
+          "Generate Phase V code",
+          "Implement Phase V features",
+          "Code generation for Phase V"
+        ]
+      },
+      {
+        "id": "phase-v-kafka-integrator",
+        "name": "Phase V Kafka Integrator",
+        "type": "event-streaming",
+        "description": "Sets up Kafka topic schemas, consumer services, producer instrumentation, and event handling patterns",
+        "path": ".claude/Skills/PHASE-V-KAFKA-INTEGRATOR",
+        "enabled": true,
+        "priority": 3,
+        "triggers": [
+          "Setup Kafka integration",
+          "Configure event streaming",
+          "Kafka Phase V setup"
+        ]
+      },
+      {
+        "id": "phase-v-kubernetes-deployer",
+        "name": "Phase V Kubernetes Deployer",
+        "type": "kubernetes-deployment",
+        "description": "Creates Minikube deployment manifests with Dapr, Kafka cluster, and full integration testing",
+        "path": ".claude/Skills/PHASE-V-KUBERNETES-DEPLOYER",
+        "enabled": true,
+        "priority": 4,
+        "triggers": [
+          "Deploy to Kubernetes",
+          "Setup Minikube",
+          "Generate K8s manifests"
+        ]
+      },
+      {
+        "id": "phase-v-cloud-deployer",
+        "name": "Phase V Cloud Deployer",
+        "type": "cloud-deployment",
+        "description": "Deploys to Oracle Cloud Infrastructure with OKE cluster setup, container registry, and CI/CD pipelines",
+        "path": ".claude/Skills/PHASE-V-CLOUD-DEPLOYER",
+        "enabled": true,
+        "priority": 5,
+        "triggers": [
+          "Deploy to OCI",
+          "Setup Oracle Cloud",
+          "Production deployment"
+        ]
+      },
+      {
+        "id": "phase-v-validator",
+        "name": "Phase V Validator",
+        "type": "quality-assurance",
+        "description": "Validates code quality, test coverage, security, performance, and readiness for production",
+        "path": ".claude/Skills/PHASE-V-VALIDATOR",
+        "enabled": true,
+        "priority": 6,
+        "triggers": [
+          "Validate Phase V",
+          "Run validation checks",
+          "Quality assurance"
+        ]
+      },
+      {
+        "id": "phase-v-orchestrator",
+        "name": "Phase V Orchestrator",
+        "type": "workflow-orchestration",
+        "description": "Orchestrates the complete Phase V workflow from specs through production deployment",
+        "path": ".claude/Skills/PHASE-V-ORCHESTRATOR",
+        "enabled": true,
+        "priority": 7,
+        "triggers": [
+          "Run Phase V workflow",
+          "Execute Phase V pipeline",
+          "Full orchestration"
+        ]
+      },
+      {
+        "id": "phase-v-rapid-documentation",
+        "name": "Phase V Rapid Documentation",
+        "type": "documentation",
+        "description": "Generates comprehensive runbooks, guides, and documentation for Phase V deployment and operations",
+        "path": ".claude/Skills/PHASE-V-RAPID-DOCUMENTATION",
+        "enabled": true,
+        "priority": 8,
+        "triggers": [
+          "Generate documentation",
+          "Create runbooks",
+          "Phase V docs"
+        ]
+      },
+      {
+        "id": "phase-v-rapid-debugging",
+        "name": "Phase V Rapid Debugging",
+        "type": "debugging-diagnostics",
+        "description": "Rapid diagnostics and debugging for Phase V issues including logs, metrics, and root cause analysis",
+        "path": ".claude/Skills/PHASE-V-RAPID-DEBUGGING",
+        "enabled": true,
+        "priority": 9,
+        "triggers": [
+          "Debug Phase V",
+          "Diagnose issues",
+          "Troubleshoot"
+        ]
+      },
+      {
+        "id": "phase-v-knowledge-transfer",
+        "name": "Phase V Knowledge Transfer",
+        "type": "knowledge-management",
+        "description": "Knowledge transfer sessions documenting architecture decisions, deployment patterns, and operations",
+        "path": ".claude/Skills/PHASE-V-KNOWLEDGE-TRANSFER",
+        "enabled": true,
+        "priority": 10,
+        "triggers": [
+          "Transfer knowledge",
+          "Document learnings",
+          "Create handoff docs"
+        ]
+      }
+    ],
+    "core_tools": [
+      {
+        "id": "add-task",
+        "name": "Add Task",
+        "type": "task-management",
+        "description": "Creates a new task via MCP",
+        "path": ".claude/Skills/add-task",
+        "enabled": true
+      },
+      {
+        "id": "list-tasks",
+        "name": "List Tasks",
+        "type": "task-management",
+        "description": "Lists user's tasks with filter",
+        "path": ".claude/Skills/list-tasks",
+        "enabled": true
+      },
+      {
+        "id": "complete-task",
+        "name": "Complete Task",
+        "type": "task-management",
+        "description": "Toggles task complete",
+        "path": ".claude/Skills/complete-task",
+        "enabled": true
+      },
+      {
+        "id": "delete-task",
+        "name": "Delete Task",
+        "type": "task-management",
+        "description": "Deletes a task",
+        "path": ".claude/Skills/delete-task",
+        "enabled": true
+      },
+      {
+        "id": "update-task",
+        "name": "Update Task",
+        "type": "task-management",
+        "description": "Updates task details",
+        "path": ".claude/Skills/update-task",
+        "enabled": true
+      }
+    ],
+    "configuration": {
+      "authentication": {
+        "type": "jwt",
+        "required": true,
+        "user_isolation": true
+      },
+      "database": {
+        "type": "neon-postgresql",
+        "async": true,
+        "pooling": true
+      },
+      "logging": {
+        "level": "info",
+        "format": "json"
+      },
+      "security": {
+        "https_required": true,
+        "cors_enabled": true,
+        "csrf_protection": true
+      }
+    },
+    "workflow_stages": [
+      {
+        "stage": 1,
+        "name": "Specification",
+        "skill": "phase-v-spec-generator",
+        "duration": "2-4 hours"
+      },
+      {
+        "stage": 2,
+        "name": "Code Generation",
+        "skill": "phase-v-code-generator",
+        "duration": "1-2 hours"
+      },
+      {
+        "stage": 3,
+        "name": "Event Integration",
+        "skill": "phase-v-kafka-integrator",
+        "duration": "1-2 hours"
+      },
+      {
+        "stage": 4,
+        "name": "Kubernetes Deployment",
+        "skill": "phase-v-kubernetes-deployer",
+        "duration": "1-2 hours"
+      },
+      {
+        "stage": 5,
+        "name": "Cloud Deployment",
+        "skill": "phase-v-cloud-deployer",
+        "duration": "1-2 hours"
+      },
+      {
+        "stage": 6,
+        "name": "Validation & Testing",
+        "skill": "phase-v-validator",
+        "duration": "1 hour"
+      },
+      {
+        "stage": 7,
+        "name": "Documentation",
+        "skill": "phase-v-rapid-documentation",
+        "duration": "1 hour"
+      },
+      {
+        "stage": 8,
+        "name": "Production Readiness",
+        "skill": "phase-v-rapid-debugging",
+        "duration": "30 minutes"
+      }
+    ]
+  }
+}

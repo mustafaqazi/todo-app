@@ -23,13 +23,68 @@ class User(SQLModel, table=True):
 
 
 class Task(SQLModel, table=True):
-    """Task model for todo application."""
+    """Task model for todo application with Phase V enhancements.
+
+    Attributes:
+        id: Primary key.
+        user_id: Owner of the task (from JWT user_id claim, indexed).
+        title: Task title (1-200 chars).
+        description: Optional task description.
+        completed: Completion status.
+        priority: Priority level (1=low, 2=medium, 3=high, 4=critical).
+        due_date: Optional due date for the task.
+        timezone: Timezone for task scheduling.
+        recurrence_pattern: Type of recurrence (daily, weekly, monthly_date, monthly_weekday, custom).
+        recurrence_config: JSON config for recurrence rule.
+        recurrence_end_date: Optional end date for recurrence.
+        parent_task_id: If set, this is a recurring instance of another task.
+        created_at: Timestamp of creation.
+        updated_at: Timestamp of last update.
+    """
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: str = Field(sa_column_kwargs={"index": True})  # From JWT sub claim
+    user_id: str = Field(
+        sa_column=Column(String(255), nullable=False, index=True),
+        description="Owner user ID from JWT sub claim"
+    )
     title: str = Field(min_length=1, max_length=200)
     description: Optional[str] = None
     completed: bool = Field(default=False)
+    priority: Optional[int] = Field(
+        default=None,
+        sa_column=Column(Integer, nullable=True),
+        description="Priority level (1=low, 2=medium, 3=high, 4=critical)"
+    )
+    due_date: Optional[datetime] = Field(
+        default=None,
+        sa_column=Column(DateTime, nullable=True),
+        description="Due date/time for task"
+    )
+    timezone: str = Field(
+        default="UTC",
+        sa_column=Column(String(100), nullable=False),
+        description="Timezone for task scheduling"
+    )
+    recurrence_pattern: Optional[str] = Field(
+        default=None,
+        sa_column=Column(String(50), nullable=True),
+        description="Recurrence pattern (daily, weekly, monthly_date, monthly_weekday, custom)"
+    )
+    recurrence_config: Optional[dict] = Field(
+        default=None,
+        sa_column=Column(JSON, nullable=True),
+        description="Recurrence configuration JSON"
+    )
+    recurrence_end_date: Optional[datetime] = Field(
+        default=None,
+        sa_column=Column(DateTime, nullable=True),
+        description="End date for recurrence"
+    )
+    parent_task_id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(Integer, ForeignKey("task.id", ondelete="CASCADE"), nullable=True, index=True),
+        description="Parent task ID if this is a recurring instance"
+    )
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(
         default_factory=datetime.utcnow,
@@ -138,3 +193,148 @@ class Message(SQLModel, table=True):
     class Config:
         """SQLModel configuration."""
         arbitrary_types_allowed = True
+
+
+class Reminder(SQLModel, table=True):
+    """Reminder model for task notifications (Phase V).
+
+    Attributes:
+        id: Primary key.
+        user_id: Owner of the reminder (from JWT user_id claim, indexed).
+        task_id: Foreign key to Task.
+        type: Reminder type (email, push, in_app).
+        notify_before_minutes: Minutes before task due time to send reminder.
+        timezone: Timezone for reminder calculation (pytz format).
+        scheduled_time: When the reminder is scheduled to fire.
+        status: Reminder status (pending, sent, failed).
+        created_at: Timestamp of creation.
+        updated_at: Timestamp of last update.
+
+    Relationships:
+        task: Parent Task object.
+    """
+
+    __tablename__ = "reminder"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: str = Field(
+        sa_column=Column(String(255), nullable=False, index=True),
+        description="Owner user ID from JWT user_id claim"
+    )
+    task_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("task.id", ondelete="CASCADE"), nullable=False, index=True),
+        description="Associated task ID"
+    )
+    type: str = Field(
+        sa_column=Column(String(50), nullable=False),
+        description="Reminder type: email, push, or in_app"
+    )
+    notify_before_minutes: int = Field(
+        sa_column=Column(Integer, nullable=False),
+        description="Minutes before due time to notify"
+    )
+    timezone: str = Field(
+        default="UTC",
+        sa_column=Column(String(100), nullable=False),
+        description="Timezone for reminder calculation"
+    )
+    scheduled_time: Optional[datetime] = Field(
+        default=None,
+        sa_column=Column(DateTime, nullable=True),
+        description="When reminder is scheduled to fire"
+    )
+    status: str = Field(
+        default="pending",
+        sa_column=Column(String(50), nullable=False),
+        description="Status: pending, sent, or failed"
+    )
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False, default=datetime.utcnow)
+    )
+    updated_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False, default=datetime.utcnow)
+    )
+
+    class Config:
+        """Pydantic config."""
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }
+
+
+class Tag(SQLModel, table=True):
+    """Tag model for organizing tasks (Phase V).
+
+    Attributes:
+        id: Primary key.
+        user_id: Owner of the tag (from JWT user_id claim, indexed).
+        name: Unique tag name per user.
+        color: Hex color code for tag display.
+        created_at: Timestamp of creation.
+        updated_at: Timestamp of last update.
+
+    Relationships:
+        tasks: Many-to-many relationship with Task through TaskTag.
+    """
+
+    __tablename__ = "tag"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: str = Field(
+        sa_column=Column(String(255), nullable=False, index=True),
+        description="Owner user ID from JWT user_id claim"
+    )
+    name: str = Field(
+        sa_column=Column(String(50), nullable=False),
+        description="Tag name"
+    )
+    color: str = Field(
+        default="#808080",
+        sa_column=Column(String(7), nullable=False),
+        description="Hex color code (e.g., #FF5733)"
+    )
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False, default=datetime.utcnow)
+    )
+    updated_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False, default=datetime.utcnow)
+    )
+
+    class Config:
+        """Pydantic config."""
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }
+
+
+class TaskTag(SQLModel, table=True):
+    """Junction table for Task-Tag many-to-many relationship (Phase V).
+
+    Attributes:
+        task_id: Foreign key to Task.
+        tag_id: Foreign key to Tag.
+        created_at: When this assignment was created.
+    """
+
+    __tablename__ = "task_tag"
+
+    task_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("task.id", ondelete="CASCADE"), nullable=False, primary_key=True, index=True)
+    )
+    tag_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("tag.id", ondelete="CASCADE"), nullable=False, primary_key=True, index=True)
+    )
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False, default=datetime.utcnow)
+    )
+
+    class Config:
+        """Pydantic config."""
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }

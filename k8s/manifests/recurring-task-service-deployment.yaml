@@ -1,0 +1,170 @@
+# T047: Recurring Task Service Deployment
+# Consumes task completion events from Kafka and generates next occurrences
+# Maintains idempotency state via Dapr state store
+# Single replica (can be scaled for high-throughput scenarios)
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recurring-task-service
+  namespace: todo-app
+  labels:
+    app: recurring-task-service
+    version: 1.0.0
+    phase: 5
+  annotations:
+    description: "Event consumer for managing recurring task instances"
+
+spec:
+  replicas: 1
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  selector:
+    matchLabels:
+      app: recurring-task-service
+
+  template:
+    metadata:
+      name: recurring-task-service
+      namespace: todo-app
+      labels:
+        app: recurring-task-service
+        version: 1.0.0
+      annotations:
+        # Dapr configuration for Kafka consumer
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "recurring-task-service"
+        dapr.io/app-port: "8002"
+        # Observability
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8002"
+
+    spec:
+      serviceAccountName: recurring-task-service
+      terminationGracePeriodSeconds: 30
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      # Init container: Wait for database to be ready
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for PostgreSQL and Kafka to be ready..."
+          until nc -z -v postgres.todo-app.svc.cluster.local 5432 && \
+                nc -z -v kafka.kafka.svc.cluster.local 9092; do
+            echo "Dependencies not ready, waiting..."
+            sleep 2
+          done
+          echo "All dependencies are ready!"
+
+      containers:
+
+      - name: recurring-task-service
+        image: todo-app-recurring-task-service:latest
+        imagePullPolicy: Never
+
+        ports:
+        - name: http
+          containerPort: 8002
+          protocol: TCP
+
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secrets
+
+        env:
+        - name: APP_ENV
+          value: "production"
+        - name: LOG_LEVEL
+          value: "INFO"
+        - name: SERVICE_NAME
+          value: "recurring-task-service"
+        - name: DAPR_HOST
+          value: "localhost"
+        - name: DAPR_PORT
+          value: "3500"
+
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          timeoutSeconds: 3
+          periodSeconds: 30
+          successThreshold: 1
+          failureThreshold: 3
+
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          timeoutSeconds: 3
+          periodSeconds: 30
+          failureThreshold: 3
+
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: app-cache
+          mountPath: /app/.cache
+
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: app-cache
+        emptyDir: {}
+
+---
+
+# ServiceAccount for recurring-task-service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: recurring-task-service
+  namespace: todo-app
+  labels:
+    app: recurring-task-service
+
+---
+
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: recurring-task-service-pdb
+  namespace: todo-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: recurring-task-service

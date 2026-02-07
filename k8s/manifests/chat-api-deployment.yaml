@@ -1,0 +1,208 @@
+# T047: Chat API Deployment (Recurring Tasks, Reminders, Tags, Search)
+# FastAPI backend service with Dapr sidecar for event-driven architecture
+# Handles all core API operations and publishes events to Kafka
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: todo-app
+  labels:
+    app: todo-app
+    phase: 5
+
+---
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chat-api
+  namespace: todo-app
+  labels:
+    app: chat-api
+    version: 1.0.0
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-api
+  namespace: todo-app
+  labels:
+    app: chat-api
+    version: 1.0.0
+    phase: 5
+  annotations:
+    description: "Chat API with Phase 5 advanced features (recurring, reminders, tags, search)"
+
+spec:
+  # HA Configuration: 2 replicas for production-grade availability
+  replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # Allow 1 extra pod during rolling update
+      maxUnavailable: 0    # Zero downtime requirement
+
+  selector:
+    matchLabels:
+      app: chat-api
+
+  template:
+    metadata:
+      name: chat-api
+      namespace: todo-app
+      labels:
+        app: chat-api
+        version: 1.0.0
+      annotations:
+        # Dapr sidecar injection (T049: Event streaming integration)
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "chat-api"
+        dapr.io/app-port: "8000"
+        # Observability
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+
+    spec:
+      serviceAccountName: chat-api
+      terminationGracePeriodSeconds: 30
+
+      # Pod-level security context (non-root, no privilege escalation)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      # Init container: Wait for PostgreSQL database to be ready
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for PostgreSQL to be ready..."
+          until nc -z -v postgres.todo-app.svc.cluster.local 5432; do
+            echo "PostgreSQL not ready, waiting..."
+            sleep 2
+          done
+          echo "PostgreSQL is ready!"
+
+      containers:
+
+      # Primary container: FastAPI application
+      - name: chat-api
+        image: todo-app-backend:latest
+        imagePullPolicy: Never  # For Minikube local images
+
+        # Ports exposed by the application
+        ports:
+        - name: http
+          containerPort: 8000
+          protocol: TCP
+
+        # Environment variables from ConfigMap (non-sensitive config)
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secrets
+
+        # Individual environment variables
+        env:
+        - name: APP_ENV
+          value: "production"
+        - name: LOG_LEVEL
+          value: "INFO"
+        - name: DAPR_HOST
+          value: "localhost"
+        - name: DAPR_PORT
+          value: "3500"
+
+        # Resource management: Requests = reserved, Limits = maximum allowed
+        resources:
+          requests:
+            cpu: 250m         # Minimum CPU required
+            memory: 256Mi     # Minimum memory required
+          limits:
+            cpu: 500m         # Maximum CPU allowed
+            memory: 512Mi     # Maximum memory allowed
+
+        # Readiness probe: Is pod ready to accept traffic?
+        # Used by load balancer to route traffic only to ready pods
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10   # Give app 10s to start
+          timeoutSeconds: 3         # Wait 3s for response
+          periodSeconds: 30         # Check every 30s
+          successThreshold: 1       # 1 success = ready
+          failureThreshold: 3       # 3 failures = not ready
+
+        # Liveness probe: Should pod be restarted?
+        # Used by kubelet to determine if pod needs restart
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30   # Wait longer before first liveness check
+          timeoutSeconds: 3
+          periodSeconds: 30
+          failureThreshold: 3       # 3 failures = restart pod
+
+        # Container-level security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false  # FastAPI needs to write temp files
+          capabilities:
+            drop:
+            - ALL
+
+        # Volume mounts for shared storage (if needed)
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: app-cache
+          mountPath: /app/.cache
+
+      # Dapr sidecar is automatically injected via dapr.io/enabled annotation
+
+      # Volumes: EmptyDir (ephemeral storage per pod)
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: app-cache
+        emptyDir: {}
+
+      # Pod disruption budget: Allow only graceful drain
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - chat-api
+              topologyKey: kubernetes.io/hostname
+
+---
+
+# Pod Disruption Budget: Ensure service availability during cluster maintenance
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: chat-api-pdb
+  namespace: todo-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: chat-api

@@ -1,0 +1,197 @@
+# T047: PostgreSQL Deployment
+# PostgreSQL database service for todo-app
+# Used by: Chat API, Recurring Task Service, Dapr State Store
+# Note: For production, use managed databases (Neon, AWS RDS, etc.)
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: 5
+data:
+  POSTGRES_DB: "todo_db"
+  POSTGRES_USER: "todo_user"
+  POSTGRES_INITDB_ARGS: "-c shared_buffers=256MB -c max_connections=200"
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+    version: 15
+    phase: 5
+  annotations:
+    description: "PostgreSQL database for todo-app Phase 5"
+
+spec:
+  replicas: 1
+
+  strategy:
+    type: Recreate  # PostgreSQL requires Recreate strategy (no parallel pods)
+
+  selector:
+    matchLabels:
+      app: postgres
+
+  template:
+    metadata:
+      labels:
+        app: postgres
+        version: 15
+      annotations:
+        # PostgreSQL does not use Dapr
+        dapr.io/enabled: "false"
+
+    spec:
+      serviceAccountName: postgres
+      terminationGracePeriodSeconds: 60
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999           # postgres user UID
+        runAsGroup: 999
+        fsGroup: 999
+
+      containers:
+
+      - name: postgres
+        image: postgres:15-alpine
+        imagePullPolicy: IfNotPresent
+
+        ports:
+        - name: postgres
+          containerPort: 5432
+          protocol: TCP
+
+        envFrom:
+        - configMapRef:
+            name: postgres-config
+
+        # PostgreSQL password from secret
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: DATABASE_PASSWORD
+
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+
+        # Readiness probe: Can accept connections?
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U todo_user -h localhost
+          initialDelaySeconds: 15
+          timeoutSeconds: 5
+          periodSeconds: 30
+          successThreshold: 1
+          failureThreshold: 3
+
+        # Liveness probe: Is PostgreSQL process alive?
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U todo_user -h localhost
+          initialDelaySeconds: 30
+          timeoutSeconds: 5
+          periodSeconds: 60
+          failureThreshold: 3
+
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false  # PostgreSQL needs write access
+          capabilities:
+            drop:
+            - ALL
+            add:
+            - CHOWN
+            - SETUID
+            - SETGID
+            - DAC_OVERRIDE
+
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+          subPath: postgres  # Use subdirectory for compatibility
+        - name: postgres-init
+          mountPath: /docker-entrypoint-initdb.d
+
+      volumes:
+      - name: postgres-storage
+        emptyDir: {}  # For Minikube; use PVC for production
+
+      - name: postgres-init
+        configMap:
+          name: postgres-init-scripts
+          optional: true
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+    version: 15
+    phase: 5
+  annotations:
+    description: "PostgreSQL database service"
+
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: 5432
+    protocol: TCP
+
+  sessionAffinity: None
+  publishNotReadyAddresses: false
+
+---
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+
+---
+
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: postgres-pdb
+  namespace: todo-app
+  labels:
+    app: postgres
+spec:
+  maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: postgres

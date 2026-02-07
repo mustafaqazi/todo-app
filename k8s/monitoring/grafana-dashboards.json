@@ -1,0 +1,378 @@
+{
+  "dashboards": [
+    {
+      "id": 1,
+      "uid": "chat-api-dashboard",
+      "title": "Chat API Performance",
+      "tags": ["chat-api", "todo-app", "phase-6a"],
+      "timezone": "UTC",
+      "schemaVersion": 38,
+      "version": 0,
+      "refresh": "30s",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Request Rate (requests/sec)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "rate(http_requests_total{job=\"chat-api\"}[1m])",
+              "legendFormat": "{{method}} {{path}} {{status}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Response Latency (p95, p99)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"chat-api\"}[5m]))",
+              "legendFormat": "p95"
+            },
+            {
+              "expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{job=\"chat-api\"}[5m]))",
+              "legendFormat": "p99"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Error Rate",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "rate(http_requests_total{job=\"chat-api\",status=~\"5..\"}[5m]) / rate(http_requests_total{job=\"chat-api\"}[5m])",
+              "legendFormat": "5xx Error Rate"
+            },
+            {
+              "expr": "rate(http_requests_total{job=\"chat-api\",status=~\"4..\"}[5m]) / rate(http_requests_total{job=\"chat-api\"}[5m])",
+              "legendFormat": "4xx Error Rate"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Active Goroutines",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "go_goroutines{job=\"chat-api\"}",
+              "legendFormat": "Goroutines"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Memory Usage",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "go_memstats_heap_alloc_bytes{job=\"chat-api\"} / 1024 / 1024",
+              "legendFormat": "Heap Alloc (MB)"
+            },
+            {
+              "expr": "go_memstats_heap_sys_bytes{job=\"chat-api\"} / 1024 / 1024",
+              "legendFormat": "Heap Sys (MB)"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Endpoints Breakdown",
+          "type": "piechart",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "topk(5, rate(http_requests_total{job=\"chat-api\"}[5m]))",
+              "legendFormat": "{{path}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "uid": "kafka-dashboard",
+      "title": "Kafka Cluster Health",
+      "tags": ["kafka", "todo-app", "phase-6a"],
+      "timezone": "UTC",
+      "schemaVersion": 38,
+      "version": 0,
+      "refresh": "30s",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Producer Throughput (msg/sec)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "rate(kafka_producer_records_sent_total{namespace=\"todo-app\"}[1m])",
+              "legendFormat": "{{topic}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Consumer Lag (seconds)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "kafka_consumergroup_lag{namespace=\"todo-app\"} / 1000",
+              "legendFormat": "{{group}}"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Consumer Messages/sec",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "rate(kafka_consumer_records_consumed_total{namespace=\"todo-app\"}[1m])",
+              "legendFormat": "{{group}}"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Broker Status",
+          "type": "stat",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "count(up{job=\"kafka-broker\"} == 1)",
+              "legendFormat": "Up"
+            },
+            {
+              "expr": "count(up{job=\"kafka-broker\"} == 0)",
+              "legendFormat": "Down"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Topic Partitions",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "kafka_topic_partitions{namespace=\"todo-app\"}",
+              "legendFormat": "{{topic}}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Producer Errors/sec",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "rate(kafka_producer_records_failed_total{namespace=\"todo-app\"}[1m])",
+              "legendFormat": "{{topic}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "uid": "system-dashboard",
+      "title": "Kubernetes System Health",
+      "tags": ["kubernetes", "todo-app", "phase-6a"],
+      "timezone": "UTC",
+      "schemaVersion": 38,
+      "version": 0,
+      "refresh": "30s",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Pod CPU Usage (millicores)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "rate(container_cpu_usage_seconds_total{namespace=\"todo-app\"}[5m]) * 1000",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Pod Memory Usage (MB)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "container_memory_usage_bytes{namespace=\"todo-app\"} / 1024 / 1024",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Pod Restart Count (24h)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "increase(kube_pod_container_status_restarts_total{namespace=\"todo-app\"}[24h])",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Node Disk Usage (%)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "(1 - (node_filesystem_avail_bytes / node_filesystem_size_bytes)) * 100",
+              "legendFormat": "{{node}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Network I/O (bytes/sec)",
+          "type": "graph",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "rate(container_network_receive_bytes_total{namespace=\"todo-app\"}[5m])",
+              "legendFormat": "RX {{pod}}"
+            },
+            {
+              "expr": "rate(container_network_transmit_bytes_total{namespace=\"todo-app\"}[5m])",
+              "legendFormat": "TX {{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Deployment Ready Replicas",
+          "type": "stat",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_replicas_ready{namespace=\"todo-app\"}",
+              "legendFormat": "{{deployment}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

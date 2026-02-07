@@ -9,7 +9,8 @@ from datetime import datetime
 from db import get_session
 from dependencies import get_current_user
 from src.models import Task
-from src.schemas import TaskCreate, TaskUpdate, TaskResponse
+from src.schemas import TaskCreate, TaskUpdate, TaskResponse  # noqa: F401
+# TaskCreate, TaskUpdate, TaskResponse defined in src/schemas.py (not the package)
 
 router = APIRouter()
 

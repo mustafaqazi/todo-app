@@ -1,0 +1,93 @@
+# T047: Kustomization Base for Kubernetes Manifests
+# Purpose: Organize and standardize manifests for easy deployment
+# Usage: kubectl apply -k k8s/manifests/
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Metadata
+metadata:
+  name: todo-app-manifests
+
+# Namespace for all resources
+namespace: todo-app
+
+# Common labels applied to all resources
+commonLabels:
+  app: todo-app
+  phase: 5
+  managed-by: kustomize
+
+# Common annotations applied to all resources
+commonAnnotations:
+  app.kubernetes.io/part-of: "todo-app"
+  app.kubernetes.io/version: "1.0.0"
+
+# Resources to include (order matters for dependencies)
+resources:
+  # ConfigMap (environment variables)
+  - configmap.yaml
+
+  # Secrets (sensitive data)
+  # Note: secrets.yaml uses placeholders - replace before production use
+  - secrets.yaml
+
+  # Chat API
+  - chat-api-deployment.yaml
+  - chat-api-service.yaml
+
+  # Notification Service
+  - notification-service-deployment.yaml
+  - notification-service.yaml
+
+  # Recurring Task Service
+  - recurring-task-service-deployment.yaml
+  - recurring-task-service.yaml
+
+# Replica overrides (for different environments)
+replicas:
+  # Development: 1 replica per service
+  - name: chat-api
+    count: 1
+  - name: notification-service
+    count: 1
+  - name: recurring-task-service
+    count: 1
+
+# Image transforms (for registry/version management)
+images:
+  - name: todo-app-backend
+    newName: todo-app-backend
+    newTag: latest
+  - name: todo-app-notification-service
+    newName: todo-app-notification-service
+    newTag: latest
+  - name: todo-app-recurring-task-service
+    newName: todo-app-recurring-task-service
+    newTag: latest
+
+# Name prefix for all resources (optional)
+# namePrefix: dev-
+
+# Name suffix for all resources (optional)
+# nameSuffix: -v1
+
+# Patches for specific resource modifications
+patchesStrategicMerge:
+  # Example: Override replica count for production
+  # - |-
+  #   apiVersion: apps/v1
+  #   kind: Deployment
+  #   metadata:
+  #     name: chat-api
+  #   spec:
+  #     replicas: 3
+
+# JSON patches for more complex modifications
+patchesJson6902: []
+
+# Configuration for var substitution
+vars: []
+
+# Sorting override (default: automatic)
+sortOrder: fifo

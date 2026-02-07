@@ -1,0 +1,220 @@
+# T047: Network Policies
+# Enforce network segmentation and reduce blast radius
+# Default: Deny all ingress (explicit allow only)
+
+---
+
+# Default deny all ingress traffic in todo-app namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: todo-app
+  labels:
+    app: todo-app
+    phase: 5
+  annotations:
+    description: "Default deny all inbound traffic - explicit allow rules below"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+
+---
+
+# Allow ingress to Chat API from Notification Service and Recurring Task Service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-chat-api-ingress
+  namespace: todo-app
+  labels:
+    app: chat-api
+spec:
+  podSelector:
+    matchLabels:
+      app: chat-api
+  policyTypes:
+  - Ingress
+  ingress:
+  # From notification-service
+  - from:
+    - podSelector:
+        matchLabels:
+          app: notification-service
+    ports:
+    - protocol: TCP
+      port: 8000
+  # From recurring-task-service
+  - from:
+    - podSelector:
+        matchLabels:
+          app: recurring-task-service
+    ports:
+    - protocol: TCP
+      port: 8000
+  # From Dapr sidecars (service invocation)
+  - from:
+    - podSelector:
+        matchLabels:
+          dapr.io/enabled: "true"
+    ports:
+    - protocol: TCP
+      port: 8000
+
+---
+
+# Allow ingress to Notification Service from Dapr pubsub
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-notification-service-ingress
+  namespace: todo-app
+  labels:
+    app: notification-service
+spec:
+  podSelector:
+    matchLabels:
+      app: notification-service
+  policyTypes:
+  - Ingress
+  ingress:
+  # From Dapr sidecars (pubsub)
+  - from:
+    - podSelector:
+        matchLabels:
+          dapr.io/enabled: "true"
+    ports:
+    - protocol: TCP
+      port: 8001
+
+---
+
+# Allow ingress to Recurring Task Service from Dapr pubsub
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-recurring-task-service-ingress
+  namespace: todo-app
+  labels:
+    app: recurring-task-service
+spec:
+  podSelector:
+    matchLabels:
+      app: recurring-task-service
+  policyTypes:
+  - Ingress
+  ingress:
+  # From Dapr sidecars (pubsub)
+  - from:
+    - podSelector:
+        matchLabels:
+          dapr.io/enabled: "true"
+    ports:
+    - protocol: TCP
+      port: 8002
+
+---
+
+# Allow ingress to PostgreSQL from app services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-ingress
+  namespace: todo-app
+  labels:
+    app: postgres
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+  - Ingress
+  ingress:
+  # From chat-api
+  - from:
+    - podSelector:
+        matchLabels:
+          app: chat-api
+    ports:
+    - protocol: TCP
+      port: 5432
+  # From recurring-task-service
+  - from:
+    - podSelector:
+        matchLabels:
+          app: recurring-task-service
+    ports:
+    - protocol: TCP
+      port: 5432
+  # From Dapr sidecars (state store)
+  - from:
+    - podSelector:
+        matchLabels:
+          dapr.io/enabled: "true"
+    ports:
+    - protocol: TCP
+      port: 5432
+
+---
+
+# Allow all egress (outbound) traffic within namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internal-egress
+  namespace: todo-app
+  labels:
+    app: todo-app
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  # Allow DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+  # Allow traffic to pods in todo-app namespace
+  - to:
+    - podSelector: {}
+  # Allow traffic to kafka namespace (Kafka brokers)
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: kafka
+    ports:
+    - protocol: TCP
+      port: 9092
+    - protocol: TCP
+      port: 9093
+
+---
+
+# Allow Kafka ingress from todo-app services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kafka-ingress
+  namespace: kafka
+  labels:
+    app: kafka
+spec:
+  podSelector:
+    matchLabels:
+      app: kafka
+  policyTypes:
+  - Ingress
+  ingress:
+  # From todo-app namespace (via Dapr)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: todo-app
+    ports:
+    - protocol: TCP
+      port: 9092
+    - protocol: TCP
+      port: 9093

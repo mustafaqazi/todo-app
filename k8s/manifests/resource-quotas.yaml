@@ -1,0 +1,113 @@
+# T047: Resource Quotas and Limits
+# Prevent resource exhaustion in todo-app namespace
+# Ensures fair resource allocation and prevents noisy neighbor problems
+
+---
+
+# Namespace ResourceQuota (total resources per namespace)
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: todo-app-quota
+  namespace: todo-app
+  labels:
+    app: todo-app
+    phase: 5
+  annotations:
+    description: "Resource quota for todo-app namespace (Minikube: conservative)"
+spec:
+  hard:
+    # Pod quotas
+    pods: "10"                        # Maximum 10 pods in namespace
+    requests.cpu: "4"                 # Total CPU requests
+    requests.memory: "8Gi"            # Total memory requests
+    limits.cpu: "8"                   # Total CPU limits
+    limits.memory: "16Gi"             # Total memory limits
+
+    # Storage quotas
+    persistentvolumeclaims: "5"
+    requests.storage: "50Gi"
+
+    # Service quotas
+    services: "10"
+    services.loadbalancers: "0"       # No load balancers (internal only)
+    services.nodeports: "0"           # No node ports (internal only)
+
+    # Network policies
+    networkpolicies: "10"
+
+    # Secrets and ConfigMaps
+    secrets: "20"
+    configmaps: "20"
+
+  # Scopes: Apply quota only to pods matching certain criteria
+  scopeSelector:
+    matchExpressions:
+    - operator: In
+      scopeName: PriorityClass
+      values: ["default"]
+
+---
+
+# Default LimitRange (per pod/container limits)
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: todo-app-limits
+  namespace: todo-app
+  labels:
+    app: todo-app
+    phase: 5
+  annotations:
+    description: "Default resource limits for containers in todo-app namespace"
+spec:
+  limits:
+
+  # Container limits
+  - type: Container
+    max:
+      cpu: "1000m"                    # Max CPU per container
+      memory: "2Gi"                   # Max memory per container
+    min:
+      cpu: "50m"                      # Min CPU per container
+      memory: "64Mi"                  # Min memory per container
+    default:
+      cpu: "500m"                     # Default limit (if not specified)
+      memory: "512Mi"
+    defaultRequest:
+      cpu: "250m"                     # Default request (if not specified)
+      memory: "256Mi"
+    requestRatio:
+      cpu: "2"                        # Limit to request ratio (limit max be 2x request)
+      memory: "2"
+
+  # Pod limits (total per pod)
+  - type: Pod
+    max:
+      cpu: "2000m"                    # Max total CPU per pod
+      memory: "4Gi"                   # Max total memory per pod
+    min:
+      cpu: "100m"
+      memory: "128Mi"
+
+  # PVC limits (persistent volume claims)
+  - type: PersistentVolumeClaim
+    max:
+      storage: "10Gi"                 # Max PVC size
+    min:
+      storage: "1Gi"
+
+---
+
+# NetworkPolicy quota (optional - useful if quota management enabled)
+# This limits the number of network policies that can be created
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: todo-app-network-quota
+  namespace: todo-app
+  labels:
+    app: todo-app
+spec:
+  hard:
+    networkpolicies: "10"

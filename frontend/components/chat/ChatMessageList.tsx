@@ -89,7 +89,6 @@ Try saying things like:
         toast({
           title: 'Error',
           description: response.error.message || 'Failed to send message',
-          variant: 'destructive',
         })
         return
       }
@@ -114,7 +113,6 @@ Try saying things like:
       toast({
         title: 'Error',
         description: errorMessage,
-        variant: 'destructive',
       })
     } finally {
       setIsLoading(false)

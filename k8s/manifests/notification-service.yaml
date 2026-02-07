@@ -1,0 +1,28 @@
+# T047: Notification Service (ClusterIP)
+# Exposes Notification Service internally for Dapr subscription
+# Port: 8001 (HTTP)
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: todo-app
+  labels:
+    app: notification-service
+    version: 1.0.0
+  annotations:
+    description: "Notification service for Dapr pubsub consumer"
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: notification-service
+
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8001
+    targetPort: 8001
+
+  sessionAffinity: None

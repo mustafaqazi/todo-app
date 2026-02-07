@@ -1,0 +1,117 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.0, pytest-7.4.3, pluggy-1.6.0 -- C:\Program Files\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: E:\GH-Q4\Hackathon2\todo-app-Phase5\backend
+configfile: pyproject.toml
+plugins: anyio-3.7.1, asyncio-0.21.1, httpx-0.26.0, cov-7.0.0
+asyncio: mode=Mode.AUTO
+collecting ... collected 76 items
+
+tests/integration/test_event_flow.py::TestTaskLifecycleEvents::test_task_created_event_published PASSED [  1%]
+tests/integration/test_event_flow.py::TestTaskLifecycleEvents::test_task_updated_event_published PASSED [  2%]
+tests/integration/test_event_flow.py::TestTaskLifecycleEvents::test_task_completed_event_published PASSED [  3%]
+tests/integration/test_event_flow.py::TestTaskLifecycleEvents::test_task_deleted_event_published PASSED [  5%]
+tests/integration/test_event_flow.py::TestRecurringTaskFlow::test_recurring_task_completion_spawns_next_instance PASSED [  6%]
+tests/integration/test_event_flow.py::TestRecurringTaskFlow::test_non_recurring_task_completion_no_spawn PASSED [  7%]
+tests/integration/test_event_flow.py::TestReminderEventFlow::test_reminder_scheduled_event_published PASSED [  9%]
+tests/integration/test_event_flow.py::TestReminderEventFlow::test_reminder_triggers_notification PASSED [ 10%]
+tests/integration/test_event_flow.py::TestReminderEventFlow::test_multiple_reminder_channels PASSED [ 11%]
+tests/integration/test_event_flow.py::TestEventIdempotency::test_duplicate_task_created_event_idempotent PASSED [ 13%]
+tests/integration/test_event_flow.py::TestEventIdempotency::test_reminder_idempotency PASSED [ 14%]
+tests/integration/test_event_flow.py::TestKafkaConsumerLag::test_consumer_lag_monitoring PASSED [ 15%]
+tests/integration/test_event_flow.py::TestKafkaConsumerLag::test_consumer_lag_with_failures FAILED [ 17%]
+tests/integration/test_event_flow.py::TestComplexEventFlows::test_end_to_end_recurring_task_with_reminder FAILED [ 18%]
+tests/integration/test_event_flow.py::TestComplexEventFlows::test_concurrent_event_processing PASSED [ 19%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_create_recurring_task_publishes_events PASSED [ 21%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_events_in_correct_topics PASSED [ 22%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_events_partitioned_by_user_id PASSED [ 23%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_consumer_group_processes_messages PASSED [ 25%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_idempotent_message_processing PASSED [ 26%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_multiple_messages_processed_in_order PASSED [ 27%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_consumer_error_handling PASSED [ 28%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_event_message_format_task_created PASSED [ 30%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_event_message_format_recurrence_created PASSED [ 31%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_events_include_user_context PASSED [ 32%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_partitioning_distribution PASSED [ 34%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_consumer_group_isolation FAILED [ 35%]
+tests/integration/test_kafka_flow.py::TestKafkaFlow::test_at_least_once_semantics_across_restarts FAILED [ 36%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_complete_recurring_flow PASSED [ 38%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_recurring_task_instances_correct_count PASSED [ 39%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_recurring_task_all_instances_pending_initially PASSED [ 40%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_completion_triggers_next_instance_generation PASSED [ 42%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_instances_ordered_by_due_date PASSED [ 43%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_kafka_messages_include_user_id PASSED [ 44%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_multiple_users_isolated PASSED [ 46%]
+tests/integration/test_recurring_flow.py::TestRecurringTaskFlow::test_completion_event_message_format PASSED [ 47%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_complete_reminder_flow PASSED [ 48%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_reminder_scheduled_time_calculated_correctly PASSED [ 50%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_multiple_reminders_same_task PASSED [ 51%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_kafka_messages_have_user_context PASSED [ 52%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_reminder_different_intervals PASSED [ 53%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_dapr_job_config_complete PASSED [ 55%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_notification_logged_with_correct_status PASSED [ 56%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_email_content_includes_task_details PASSED [ 57%]
+tests/integration/test_reminder_flow.py::TestReminderFlow::test_event_publishing_order PASSED [ 59%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_search_for_meeting_keyword PASSED [ 60%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_filter_by_priority_3 PASSED [ 61%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_sort_by_due_date_ascending PASSED [ 63%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_pagination_first_page PASSED [ 64%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_pagination_next_page PASSED [ 65%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_combined_search_filter_sort_paginate PASSED [ 67%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_search_performance_under_200ms PASSED [ 68%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_no_overlap_between_pages PASSED [ 69%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_empty_search_result PASSED [ 71%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_priority_filter_various_levels PASSED [ 72%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_large_offset_handling PASSED [ 73%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_total_count_consistency PASSED [ 75%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_search_case_insensitive PASSED [ 76%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_sort_priority_descending PASSED [ 77%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_combined_filter_priority_and_query PASSED [ 78%]
+tests/integration/test_search_flow.py::TestSearchFlow::test_query_in_description_only PASSED [ 80%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_work_tag_pending_status FAILED [ 81%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_work_all_statuses FAILED [ 82%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_urgent_tag PASSED [ 84%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_work_and_urgent_and_logic FAILED [ 85%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_work_and_q1_and_logic PASSED [ 86%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_three_tags_and_logic PASSED [ 88%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_nonexistent_tag_combination PASSED [ 89%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_by_personal_tag_pending PASSED [ 90%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_case_insensitive PASSED [ 92%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_user_isolation PASSED [ 93%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_get_tasks_with_any_tag PASSED [ 94%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_pending_status_only PASSED [ 96%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_returns_task_details PASSED [ 97%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_empty_result PASSED [ 98%]
+tests/integration/test_tag_filtering.py::TestTagFiltering::test_filter_q1_tag_and_logic PASSED [100%]
+
+================================== FAILURES ===================================
+____________ TestKafkaConsumerLag.test_consumer_lag_with_failures _____________
+tests\integration\test_event_flow.py:581: in test_consumer_lag_with_failures
+    assert processed == 10
+E   assert 5 == 10
+_____ TestComplexEventFlows.test_end_to_end_recurring_task_with_reminder ______
+tests\integration\test_event_flow.py:665: in test_end_to_end_recurring_task_with_reminder
+    assert len(notification_service.sent_notifications) == 1
+E   AssertionError: assert 2 == 1
+E    +  where 2 = len([{'reminder_id': None, 'reminder_type': None, 'sent_at': datetime.datetime(2026, 2, 7, 8, 26, 20, 451288), 'task_id': 1, ...}, {'reminder_id': 200, 'reminder_type': 'EMAIL', 'sent_at': datetime.datetime(2026, 2, 7, 8, 26, 20, 451288), 'task_id': 1001, ...}])
+E    +    where [{'reminder_id': None, 'reminder_type': None, 'sent_at': datetime.datetime(2026, 2, 7, 8, 26, 20, 451288), 'task_id': 1, ...}, {'reminder_id': 200, 'reminder_type': 'EMAIL', 'sent_at': datetime.datetime(2026, 2, 7, 8, 26, 20, 451288), 'task_id': 1001, ...}] = <backend.tests.integration.test_event_flow.MockNotificationService object at 0x000001C2FDE2B650>.sent_notifications
+_________________ TestKafkaFlow.test_consumer_group_isolation _________________
+tests\integration\test_kafka_flow.py:373: in test_consumer_group_isolation
+    assert len(notification_processed) == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = len(['1-user1'])
+_________ TestKafkaFlow.test_at_least_once_semantics_across_restarts __________
+tests\integration\test_kafka_flow.py:400: in test_at_least_once_semantics_across_restarts
+    assert len(first_processed) == 1
+E   AssertionError: assert 2 == 1
+E    +  where 2 = len(['1-user1', '1-user1'])
+___________ TestTagFiltering.test_filter_by_work_tag_pending_status ___________
+tests\integration\test_tag_filtering.py:142: in test_filter_by_work_tag_pending_status
+    assert len(results) == 4
+E   AssertionError: assert 5 == 4
+E    +  where 5 = len([{'created_at': datetime.datetime(2026, 2, 7, 8, 26, 21, 300457), 'id': 1, 'priority': 2, 'status': 'pending', ...}, {'created_at': datetime.datetime(2026, 2, 7, 8, 26, 21, 300457), 'id': 2, 'priority': 2, 'status': 'pending', ...}, {'created_at': datetime.datetime(2026, 2, 7, 8, 26, 21, 300457), 'id': 4, 'priority': 2, 'status': 'pending', ...}, {'created_at': datetime.datetime(2026, 2, 7, 8, 26, 21, 300457), 'id': 8, 'priority': 2, 'status': 'pending', ...}, {'created_at': datetime.datetime(2026, 2, 7, 8, 26, 21, 300457), 'id': 9, 'priority': 2, 'status': 'pending', ...}])
+______________ TestTagFiltering.test_filter_by_work_all_statuses ______________
+tests\integration\test_tag_filtering.py:156: in test_filter_by_work_all_statuses
+    assert len(results) == 6
+E   AssertionError: assert 7 == 6
+E    +  where 7 = len([{'created_at': datetime.datetime(2026, 2, 7, 8, 26, 21, 310722), 'id': 1, 'pri

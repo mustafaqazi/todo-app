@@ -1,0 +1,161 @@
+# T048: Kafka Topics Configuration
+# Define event topics for Phase 5 event-driven architecture
+# Topics created automatically by Strimzi TopicOperator
+
+---
+
+# Topic 1: task-events
+# Events: task.created, task.updated, task.completed, task.deleted
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: task-events
+  namespace: kafka
+  labels:
+    app: kafka
+    topic: task-events
+  annotations:
+    description: "Core task lifecycle events (create, update, complete, delete)"
+
+spec:
+  # Number of partitions for parallelization
+  # Minikube: 3, Production: 6-12 depending on throughput
+  partitions: 3
+
+  # Replication factor for durability
+  # Minikube: 1, Production: 3
+  replicationFactor: 1
+
+  # Topic retention configuration
+  config:
+    # Retention time: 7 days
+    retention.ms: "604800000"
+
+    # Retention size: 1GB (whichever comes first)
+    retention.bytes: "1073741824"
+
+    # Compression: snappy (good balance of compression ratio and CPU)
+    compression.type: snappy
+
+    # Cleanup policy: delete old messages when retention exceeded
+    cleanup.policy: delete
+
+    # Segment size: 100MB (affects performance)
+    segment.ms: "86400000"
+    segment.bytes: "104857600"
+
+    # Min in-sync replicas for durability
+    min.insync.replicas: "1"
+
+    # Enable message timestamps
+    message.timestamp.type: CreateTime
+
+---
+
+# Topic 2: reminders
+# Events: task.reminder.scheduled, task.reminder.updated
+# Consumed by: notification-service
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: reminders
+  namespace: kafka
+  labels:
+    app: kafka
+    topic: reminders
+  annotations:
+    description: "Reminder scheduling events (trigger notifications)"
+
+spec:
+  partitions: 3
+  replicationFactor: 1
+
+  config:
+    retention.ms: "604800000"       # 7 days
+    retention.bytes: "1073741824"   # 1GB
+    compression.type: snappy
+    cleanup.policy: delete
+    segment.ms: "86400000"
+    segment.bytes: "104857600"
+    min.insync.replicas: "1"
+    message.timestamp.type: CreateTime
+
+---
+
+# Topic 3: task-updates
+# Events: task.priority.changed, task.tags.modified, task.recurrence.updated
+# General purpose topic for non-critical updates
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: task-updates
+  namespace: kafka
+  labels:
+    app: kafka
+    topic: task-updates
+  annotations:
+    description: "Task property updates (priority, tags, recurrence changes)"
+
+spec:
+  partitions: 3
+  replicationFactor: 1
+
+  config:
+    retention.ms: "604800000"
+    retention.bytes: "1073741824"
+    compression.type: snappy
+    cleanup.policy: delete
+    segment.ms: "86400000"
+    segment.bytes: "104857600"
+    min.insync.replicas: "1"
+    message.timestamp.type: CreateTime
+
+---
+
+# Topic 4: notifications (optional, for notifications service to log sent notifications)
+# Could be used for notification delivery auditing
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: notifications
+  namespace: kafka
+  labels:
+    app: kafka
+    topic: notifications
+  annotations:
+    description: "Notification delivery logs (audit trail)"
+
+spec:
+  partitions: 1
+  replicationFactor: 1
+
+  config:
+    retention.ms: "2592000000"      # 30 days for audit
+    compression.type: snappy
+    cleanup.policy: delete
+    min.insync.replicas: "1"
+
+---
+
+# Topic 5: dlq (Dead Letter Queue)
+# For messages that fail processing and need investigation
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: dlq
+  namespace: kafka
+  labels:
+    app: kafka
+    topic: dlq
+  annotations:
+    description: "Dead letter queue for failed messages"
+
+spec:
+  partitions: 1
+  replicationFactor: 1
+
+  config:
+    retention.ms: "2592000000"      # 30 days for troubleshooting
+    compression.type: snappy
+    cleanup.policy: delete
+    min.insync.replicas: "1"

@@ -1,0 +1,86 @@
+# T047: Application Configuration (ConfigMap)
+# Non-sensitive environment variables shared across all services
+# Mounted as environment variables or files in containers
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: todo-app
+  labels:
+    app: todo-app
+    phase: 5
+  annotations:
+    description: "Application configuration for all microservices"
+
+data:
+  # ========== Database Configuration ==========
+  # PostgreSQL database connection (URI format)
+  # Service name 'postgres' resolves via DNS in same namespace
+  DATABASE_URL: "postgresql+asyncpg://todo_user:todo_password@postgres.todo-app.svc.cluster.local:5432/todo_db"
+
+  # ========== Dapr Configuration ==========
+  # Dapr sidecar address for service-to-service invocation and pubsub
+  DAPR_HOST: "localhost"
+  DAPR_PORT: "3500"
+
+  # ========== Kafka Configuration ==========
+  # Kafka broker address (via Strimzi service)
+  # Note: Dapr handles Kafka connections via pubsub component
+  KAFKA_BROKERS: "kafka-bootstrap.kafka.svc.cluster.local:9092"
+
+  # Kafka topics for event streaming
+  KAFKA_TOPIC_TASK_EVENTS: "task-events"
+  KAFKA_TOPIC_REMINDERS: "reminders"
+  KAFKA_TOPIC_TASK_UPDATES: "task-updates"
+
+  # Kafka consumer configuration
+  KAFKA_CONSUMER_GROUP: "todo-app-consumers"
+  KAFKA_AUTO_OFFSET_RESET: "earliest"
+  KAFKA_ENABLE_AUTO_COMMIT: "true"
+
+  # ========== Logging Configuration ==========
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"
+
+  # ========== Application Configuration ==========
+  APP_ENV: "production"
+  DEBUG: "false"
+  TIMEZONE: "UTC"
+
+  # ========== API Configuration ==========
+  API_VERSION: "1.0.0"
+  API_TITLE: "Todo App API"
+  API_DESCRIPTION: "Event-driven Todo application with recurring tasks, reminders, tags, and search"
+
+  # ========== Service Port Configuration ==========
+  CHAT_API_PORT: "8000"
+  NOTIFICATION_SERVICE_PORT: "8001"
+  RECURRING_TASK_SERVICE_PORT: "8002"
+
+  # ========== Health Check Configuration ==========
+  HEALTH_CHECK_ENABLED: "true"
+  HEALTH_CHECK_INTERVAL: "30"
+
+  # ========== Performance Configuration ==========
+  # Max database connections
+  DATABASE_POOL_SIZE: "20"
+  DATABASE_MAX_OVERFLOW: "10"
+
+  # Request timeout (seconds)
+  REQUEST_TIMEOUT: "30"
+
+  # ========== Feature Flags ==========
+  FEATURE_RECURRING_TASKS: "true"
+  FEATURE_REMINDERS: "true"
+  FEATURE_TAGS: "true"
+  FEATURE_SEARCH: "true"
+  FEATURE_PRIORITY: "true"
+
+  # ========== Notification Configuration ==========
+  # These are non-sensitive defaults; actual API keys come from secrets
+  SENDGRID_FROM_EMAIL: "noreply@todoapp.com"
+  FIREBASE_PROJECT_ID: "todo-app-firebase"
+
+  # ========== CORS Configuration ==========
+  CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000"

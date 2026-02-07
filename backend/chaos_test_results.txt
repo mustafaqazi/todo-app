@@ -1,0 +1,168 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.0, pytest-7.4.3, pluggy-1.6.0 -- C:\Program Files\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: E:\GH-Q4\Hackathon2\todo-app-Phase5\backend
+configfile: pyproject.toml
+plugins: anyio-3.7.1, asyncio-0.21.1, httpx-0.26.0, cov-7.0.0
+asyncio: mode=Mode.AUTO
+collecting ... collected 11 items
+
+tests/chaos/test_chaos.py::TestChaosScenarios::test_pod_failure_recovery PASSED [  9%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_kafka_failure_buffering PASSED [ 18%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_database_failure_graceful_degradation PASSED [ 27%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_network_latency_injection PASSED [ 36%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_multiple_simultaneous_failures PASSED [ 45%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_uptime_target_99_9_percent FAILED [ 54%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_recovery_time_under_5_seconds PASSED [ 63%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_error_rate_low_during_chaos FAILED [ 72%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_cascade_failure_prevention PASSED [ 81%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_mttr_calculation PASSED [ 90%]
+tests/chaos/test_chaos.py::TestChaosScenarios::test_network_latency_system_responsive PASSED [100%]
+
+================================== FAILURES ===================================
+_____________ TestChaosScenarios.test_uptime_target_99_9_percent ______________
+tests\chaos\test_chaos.py:319: in test_uptime_target_99_9_percent
+    assert uptime >= 99.0, f"Uptime {uptime}% below target 99.9%"
+E   AssertionError: Uptime 94.97442324956258% below target 99.9%
+E   assert 94.97442324956258 >= 99.0
+_____________ TestChaosScenarios.test_error_rate_low_during_chaos _____________
+tests\chaos\test_chaos.py:357: in test_error_rate_low_during_chaos
+    assert error_rate < 0.05, f"Error rate {error_rate} too high"
+E   AssertionError: Error rate 0.1012396694214876 too high
+E   assert 0.1012396694214876 < 0.05
+============================== warnings summary ===============================
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+  C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    new_cls = super().__new__(cls, name, bases, dict_used, **config_kwargs)
+
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\pydantic\_internal\_generate_schema.py:319: 11 warnings
+  C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\pydantic\_internal\_generate_schema.py:319: PydanticDeprecatedSince20: `json_encoders` is deprecated. See https://docs.pydantic.dev/2.12/concepts/serialization/#custom-serializers for alternatives. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    warnings.warn(
+
+src\schemas\recurring.py:32
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:32: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("recurrence_config")
+
+src\schemas\recurring.py:18
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:18: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurringTaskCreate(BaseModel):
+
+src\schemas\recurring.py:97
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:97: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurringTaskUpdate(BaseModel):
+
+src\schemas\recurring.py:116
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:116: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurrenceInstanceResponse(BaseModel):
+
+src\schemas\recurring.py:129
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:129: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurrenceResponse(BaseModel):
+
+src\schemas\reminders.py:32
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:32: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("timezone")
+
+src\schemas\reminders.py:17
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class ReminderCreate(BaseModel):
+
+src\schemas\reminders.py:63
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:63: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("timezone")
+
+src\schemas\reminders.py:51
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:51: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class ReminderUpdate(BaseModel):
+
+src\schemas\reminders.py:84
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:84: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class ReminderResponse(BaseModel):
+
+src\schemas\tags.py:18
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:18: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("color")
+
+src\schemas\tags.py:9
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:9: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagCreate(BaseModel):
+
+src\schemas\tags.py:36
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:36: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagResponse(BaseModel):
+
+src\schemas\tags.py:62
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:62: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class PriorityRequest(BaseModel):
+
+src\schemas\tags.py:80
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:80: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class PriorityResponse(BaseModel):
+
+src\schemas\tags.py:100
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:100: PydanticDeprecatedSince20: `min_items` is deprecated and will be removed, use `min_length` instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    tag_ids: list[int] = Field(
+
+src\schemas\tags.py:97
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:97: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagAssignmentRequest(BaseModel):
+
+src\schemas\tags.py:114
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:114: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagAssignmentResponse(BaseModel):
+
+src\schemas\search.py:50
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:50: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("status")
+
+src\schemas\search.py:24
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:24: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class FilterConfig(BaseModel):
+
+src\schemas\search.py:69
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:69: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class SearchRequest(BaseModel):
+
+src\schemas\search.py:120
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:120: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TaskSearchResult(BaseModel):
+
+src\schemas\search.py:138
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:138: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class SearchResponse(BaseModel):
+
+src\schemas\__init__.py:35
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:35: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class UserSignup(BaseModel):
+
+src\schemas\__init__.py:50
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:50: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class UserLogin(BaseModel):
+
+src\schemas\__init__.py:65
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:65: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class AuthResponse(BaseModel):
+
+src\schemas\__init__.py:82
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:82: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class VerifyResponse(BaseModel):
+
+src\schemas\__init__.py:115
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:115: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TaskResponse(BaseModel):
+
+src\routes\tasks.py:51
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\routes\tasks.py:51: DeprecationWarning: `regex` has been deprecated, please use `pattern` instead
+    status: str = Query("all", regex="^(all|pending|completed)$"),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/chaos/test_chaos.py::TestChaosScenarios::test_uptime_target_99_9_percent
+FAILED tests/chaos/test_chaos.py::TestChaosScenarios::test_error_rate_low_during_chaos
+============ 2 failed, 9 passed, 47 warnings in 121.59s (0:02:01) =============

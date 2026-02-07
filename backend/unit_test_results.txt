@@ -1,0 +1,712 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.0, pytest-7.4.3, pluggy-1.6.0 -- C:\Program Files\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: E:\GH-Q4\Hackathon2\todo-app-Phase5\backend
+configfile: pyproject.toml
+plugins: anyio-3.7.1, asyncio-0.21.1, httpx-0.26.0, cov-7.0.0
+asyncio: mode=Mode.AUTO
+collecting ... collected 158 items
+
+tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_every_1_day FAILED [  0%]
+tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_every_2_days FAILED [  1%]
+tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_every_5_days FAILED [  1%]
+tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_respects_end_date PASSED [  2%]
+tests/unit/test_recurring_tasks.py::TestWeeklyRecurrence::test_weekly_monday_wednesday_friday PASSED [  3%]
+tests/unit/test_recurring_tasks.py::TestWeeklyRecurrence::test_weekly_single_day PASSED [  3%]
+tests/unit/test_recurring_tasks.py::TestWeeklyRecurrence::test_weekly_every_other_week PASSED [  4%]
+tests/unit/test_recurring_tasks.py::TestMonthlyDateRecurrence::test_monthly_15th PASSED [  5%]
+tests/unit/test_recurring_tasks.py::TestMonthlyDateRecurrence::test_monthly_end_of_month FAILED [  5%]
+tests/unit/test_recurring_tasks.py::TestMonthlyDateRecurrence::test_monthly_leap_year_handling PASSED [  6%]
+tests/unit/test_recurring_tasks.py::TestMonthlyDateRecurrence::test_monthly_every_2_months PASSED [  6%]
+tests/unit/test_recurring_tasks.py::TestCustomRuleRecurrence::test_custom_rrule_daily FAILED [  7%]
+tests/unit/test_recurring_tasks.py::TestCustomRuleRecurrence::test_custom_rrule_complex FAILED [  8%]
+tests/unit/test_recurring_tasks.py::TestEdgeCases::test_daylight_saving_time_spring PASSED [  8%]
+tests/unit/test_recurring_tasks.py::TestEdgeCases::test_daylight_saving_time_fall PASSED [  9%]
+tests/unit/test_recurring_tasks.py::TestEdgeCases::test_timezone_changes_in_config FAILED [ 10%]
+tests/unit/test_recurring_tasks.py::TestEdgeCases::test_empty_recurrence_end_date PASSED [ 10%]
+tests/unit/test_recurring_tasks.py::TestEdgeCases::test_past_date_handling PASSED [ 11%]
+tests/unit/test_recurring_tasks.py::TestOccurrenceCancellation::test_cancel_future_occurrences PASSED [ 12%]
+tests/unit/test_recurring_tasks.py::TestOccurrenceCancellation::test_skip_single_occurrence PASSED [ 12%]
+tests/unit/test_recurring_tasks.py::TestConfigurationValidation::test_invalid_interval PASSED [ 13%]
+tests/unit/test_recurring_tasks.py::TestConfigurationValidation::test_invalid_day_of_week FAILED [ 13%]
+tests/unit/test_recurring_tasks.py::TestConfigurationValidation::test_invalid_day_of_month FAILED [ 14%]
+tests/unit/test_recurring_tasks.py::TestPerformance::test_1000_instances_generation_time FAILED [ 15%]
+tests/unit/test_reminders.py::TestReminderCreation::test_create_email_reminder FAILED [ 15%]
+tests/unit/test_reminders.py::TestReminderCreation::test_create_in_app_reminder FAILED [ 16%]
+tests/unit/test_reminders.py::TestReminderCreation::test_create_push_reminder FAILED [ 17%]
+tests/unit/test_reminders.py::TestReminderCreation::test_create_reminder_with_various_intervals FAILED [ 17%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_timezone_conversion_utc_to_est FAILED [ 18%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_timezone_conversion_utc_to_ist PASSED [ 18%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_timezone_conversion_utc_to_pst PASSED [ 19%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_timezone_conversion_utc_to_jst PASSED [ 20%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_dst_transition_spring PASSED [ 20%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_dst_transition_fall PASSED [ 21%]
+tests/unit/test_reminders.py::TestTimezoneConversions::test_midnight_crossing_timezone PASSED [ 22%]
+tests/unit/test_reminders.py::TestDaprIntegration::test_schedule_reminder_successful FAILED [ 22%]
+tests/unit/test_reminders.py::TestDaprIntegration::test_retry_on_dapr_failure FAILED [ 23%]
+tests/unit/test_reminders.py::TestDaprIntegration::test_timeout_handling FAILED [ 24%]
+tests/unit/test_reminders.py::TestReminderUpdates::test_update_notify_before_minutes FAILED [ 24%]
+tests/unit/test_reminders.py::TestReminderUpdates::test_update_reminder_type FAILED [ 25%]
+tests/unit/test_reminders.py::TestReminderUpdates::test_update_nonexistent_reminder PASSED [ 25%]
+tests/unit/test_reminders.py::TestReminderCancellation::test_cancel_reminder FAILED [ 26%]
+tests/unit/test_reminders.py::TestReminderCancellation::test_cancel_nonexistent_reminder PASSED [ 27%]
+tests/unit/test_reminders.py::TestReminderQuerying::test_list_reminders_for_task FAILED [ 27%]
+tests/unit/test_reminders.py::TestReminderQuerying::test_list_reminders_empty_task PASSED [ 28%]
+tests/unit/test_reminders.py::TestReminderQuerying::test_list_reminders_different_tasks FAILED [ 29%]
+tests/unit/test_reminders.py::TestReminderEdgeCases::test_zero_minutes_before_reminder FAILED [ 29%]
+tests/unit/test_reminders.py::TestReminderEdgeCases::test_very_large_notify_before FAILED [ 30%]
+tests/unit/test_reminders.py::TestReminderEdgeCases::test_multiple_reminders_same_task FAILED [ 31%]
+tests/unit/test_reminders.py::TestReminderPerformance::test_bulk_reminder_creation FAILED [ 31%]
+tests/unit/test_search.py::TestFullTextSearch::test_search_by_title PASSED [ 32%]
+tests/unit/test_search.py::TestFullTextSearch::test_search_by_description PASSED [ 32%]
+tests/unit/test_search.py::TestFullTextSearch::test_search_by_tags PASSED [ 33%]
+tests/unit/test_search.py::TestFullTextSearch::test_search_no_match PASSED [ 34%]
+tests/unit/test_search.py::TestFullTextSearch::test_search_case_insensitive PASSED [ 34%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_status_pending PASSED [ 35%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_status_completed PASSED [ 36%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_priority PASSED [ 36%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_single_tag PASSED [ 37%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_multiple_tags_and_logic PASSED [ 37%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_date_range PASSED [ 38%]
+tests/unit/test_search.py::TestFiltering::test_filter_by_created_date_range PASSED [ 39%]
+tests/unit/test_search.py::TestCombinedFilters::test_filter_pending_and_urgent PASSED [ 39%]
+tests/unit/test_search.py::TestCombinedFilters::test_filter_text_and_tags FAILED [ 40%]
+tests/unit/test_search.py::TestCombinedFilters::test_filter_status_priority_and_tags PASSED [ 41%]
+tests/unit/test_search.py::TestCombinedFilters::test_filter_all_criteria PASSED [ 41%]
+tests/unit/test_search.py::TestSorting::test_sort_by_priority_descending PASSED [ 42%]
+tests/unit/test_search.py::TestSorting::test_sort_by_due_date_ascending PASSED [ 43%]
+tests/unit/test_search.py::TestSorting::test_sort_by_created_at_descending PASSED [ 43%]
+tests/unit/test_search.py::TestSorting::test_sort_by_title_ascending PASSED [ 44%]
+tests/unit/test_search.py::TestPagination::test_pagination_first_page PASSED [ 44%]
+tests/unit/test_search.py::TestPagination::test_pagination_second_page FAILED [ 45%]
+tests/unit/test_search.py::TestPagination::test_pagination_partial_last_page PASSED [ 46%]
+tests/unit/test_search.py::TestPagination::test_pagination_out_of_range PASSED [ 46%]
+tests/unit/test_search.py::TestPagination::test_pagination_total_count_correct PASSED [ 47%]
+tests/unit/test_search.py::TestPagination::test_pagination_no_overlap PASSED [ 48%]
+tests/unit/test_search.py::TestPerformance::test_search_1000_tasks_under_200ms PASSED [ 48%]
+tests/unit/test_search.py::TestPerformance::test_search_10000_tasks_under_500ms PASSED [ 49%]
+tests/unit/test_search.py::TestUserIsolation::test_search_returns_only_user_tasks PASSED [ 50%]
+tests/unit/test_search.py::TestUserIsolation::test_filter_respects_user_isolation PASSED [ 50%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_minimal PASSED [ 51%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_with_text PASSED [ 51%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_text_max_length PASSED [ 52%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_with_status_filter PASSED [ 53%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_with_priority_filter PASSED [ 53%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_invalid_priority PASSED [ 54%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_with_tags PASSED [ 55%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_with_date_range PASSED [ 55%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_with_sort_field PASSED [ 56%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_sort_field_default PASSED [ 56%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_pagination PASSED [ 57%]
+tests/unit/test_search_service.py::TestSearchQuery::test_search_query_invalid_pagination PASSED [ 58%]
+tests/unit/test_search_service.py::TestSearchService::test_search_tasks_empty_query PASSED [ 58%]
+tests/unit/test_search_service.py::TestSearchService::test_search_full_text_search PASSED [ 59%]
+tests/unit/test_search_service.py::TestSearchService::test_full_text_search_empty_query PASSED [ 60%]
+tests/unit/test_search_service.py::TestSearchService::test_full_text_search_whitespace_only PASSED [ 60%]
+tests/unit/test_search_service.py::TestSearchService::test_search_by_status PASSED [ 61%]
+tests/unit/test_search_service.py::TestSearchService::test_search_by_priority PASSED [ 62%]
+tests/unit/test_search_service.py::TestSearchService::test_search_by_tags_single PASSED [ 62%]
+tests/unit/test_search_service.py::TestSearchService::test_search_by_tags_multiple PASSED [ 63%]
+tests/unit/test_search_service.py::TestSearchService::test_search_by_date_range PASSED [ 63%]
+tests/unit/test_search_service.py::TestSearchService::test_search_sort_by_priority_desc PASSED [ 64%]
+tests/unit/test_search_service.py::TestSearchService::test_search_sort_by_due_date_asc PASSED [ 65%]
+tests/unit/test_search_service.py::TestSearchService::test_search_sort_by_created_at PASSED [ 65%]
+tests/unit/test_search_service.py::TestSearchService::test_search_sort_by_updated_at_desc PASSED [ 66%]
+tests/unit/test_search_service.py::TestSearchService::test_search_sort_by_title PASSED [ 67%]
+tests/unit/test_search_service.py::TestSearchService::test_apply_sorting_all_fields PASSED [ 67%]
+tests/unit/test_search_service.py::TestSearchService::test_pagination_first_page PASSED [ 68%]
+tests/unit/test_search_service.py::TestSearchService::test_pagination_second_page PASSED [ 68%]
+tests/unit/test_search_service.py::TestSearchService::test_paginate_calculation PASSED [ 69%]
+tests/unit/test_search_service.py::TestSearchService::test_paginate_invalid_limit PASSED [ 70%]
+tests/unit/test_search_service.py::TestSearchService::test_paginate_invalid_offset PASSED [ 70%]
+tests/unit/test_search_service.py::TestSearchService::test_paginate_invalid_total PASSED [ 71%]
+tests/unit/test_search_service.py::TestSearchService::test_get_search_suggestions_empty_prefix PASSED [ 72%]
+tests/unit/test_search_service.py::TestSearchService::test_get_search_suggestions_whitespace_prefix PASSED [ 72%]
+tests/unit/test_search_service.py::TestSearchService::test_get_search_suggestions_valid_prefix PASSED [ 73%]
+tests/unit/test_search_service.py::TestSearchService::test_search_combined_filters PASSED [ 74%]
+tests/unit/test_search_service.py::TestSearchService::test_search_user_isolation PASSED [ 74%]
+tests/unit/test_search_service.py::TestSearchService::test_build_filter_query_all_filters PASSED [ 75%]
+tests/unit/test_search_service.py::TestSearchService::test_search_performance_basic PASSED [ 75%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_special_characters PASSED [ 76%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_sql_injection_protection PASSED [ 77%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_unicode_characters PASSED [ 77%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_very_long_tag_list PASSED [ 78%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_date_range_edge_cases PASSED [ 79%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_invalid_date_range PASSED [ 79%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_full_text_search_case_insensitive PASSED [ 80%]
+tests/unit/test_search_service.py::TestSearchServiceEdgeCases::test_search_with_created_date_range PASSED [ 81%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_with_default_color PASSED [ 81%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_with_custom_color PASSED [ 82%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_color_uppercase PASSED [ 82%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_name_normalized PASSED [ 83%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_name_whitespace_trimmed PASSED [ 84%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_empty_name_fails PASSED [ 84%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_duplicate_fails PASSED [ 85%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_invalid_color_fails PASSED [ 86%]
+tests/unit/test_tags.py::TestTagCreation::test_create_tag_allows_duplicate_across_users PASSED [ 86%]
+tests/unit/test_tags.py::TestTagListing::test_list_user_tags PASSED      [ 87%]
+tests/unit/test_tags.py::TestTagListing::test_list_tags_with_usage_count PASSED [ 87%]
+tests/unit/test_tags.py::TestTagListing::test_list_tags_empty_user PASSED [ 88%]
+tests/unit/test_tags.py::TestTagListing::test_list_tags_user_isolation PASSED [ 89%]
+tests/unit/test_tags.py::TestTagTaskAssignment::test_add_single_tag_to_task PASSED [ 89%]
+tests/unit/test_tags.py::TestTagTaskAssignment::test_add_multiple_tags_to_task PASSED [ 90%]
+tests/unit/test_tags.py::TestTagTaskAssignment::test_add_tags_idempotent PASSED [ 91%]
+tests/unit/test_tags.py::TestTagTaskAssignment::test_add_tag_nonexistent_tag_fails PASSED [ 91%]
+tests/unit/test_tags.py::TestTagTaskAssignment::test_add_tag_case_insensitive PASSED [ 92%]
+tests/unit/test_tags.py::TestTagRemoval::test_remove_tag_from_task PASSED [ 93%]
+tests/unit/test_tags.py::TestTagRemoval::test_remove_multiple_tags_from_task PASSED [ 93%]
+tests/unit/test_tags.py::TestTagRemoval::test_remove_nonexistent_tag_from_task PASSED [ 94%]
+tests/unit/test_tags.py::TestTagDeletion::test_delete_tag PASSED         [ 94%]
+tests/unit/test_tags.py::TestTagDeletion::test_delete_tag_cascades_to_task_tags PASSED [ 95%]
+tests/unit/test_tags.py::TestTagDeletion::test_delete_nonexistent_tag PASSED [ 96%]
+tests/unit/test_tags.py::TestTagDeletion::test_delete_tag_user_isolation FAILED [ 96%]
+tests/unit/test_tags.py::TestBulkOperations::test_bulk_tag_assignment PASSED [ 97%]
+tests/unit/test_tags.py::TestBulkOperations::test_bulk_tag_removal PASSED [ 98%]
+tests/unit/test_tags.py::TestQuerying::test_get_tasks_with_tag PASSED    [ 98%]
+tests/unit/test_tags.py::TestQuerying::test_get_tags_for_task PASSED     [ 99%]
+tests/unit/test_tags.py::TestQuerying::test_get_tags_for_task_user_isolation PASSED [100%]C:\Program Files\Python312\Lib\site-packages\coverage\report_core.py:107: CoverageWarning: Couldn't parse Python file 'E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\middleware\audit_logging.py' (couldnt-parse); see https://coverage.readthedocs.io/en/7.13.3/messages.html#warning-couldnt-parse
+  coverage._warn(msg, slug="couldnt-parse")
+
+
+================================== FAILURES ===================================
+_________________ TestDailyRecurrence.test_daily_every_1_day __________________
+tests\unit\test_recurring_tasks.py:133: in test_daily_every_1_day
+    instances = await recurring_service.calculate_occurrences(
+tests\unit\test_recurring_tasks.py:60: in calculate_occurrences
+    if end_date and current.date() > end_date:
+E   TypeError: can't compare datetime.datetime to datetime.date
+_________________ TestDailyRecurrence.test_daily_every_2_days _________________
+tests\unit\test_recurring_tasks.py:145: in test_daily_every_2_days
+    instances = await recurring_service.calculate_occurrences(
+tests\unit\test_recurring_tasks.py:60: in calculate_occurrences
+    if end_date and current.date() > end_date:
+E   TypeError: can't compare datetime.datetime to datetime.date
+_________________ TestDailyRecurrence.test_daily_every_5_days _________________
+tests\unit\test_recurring_tasks.py:157: in test_daily_every_5_days
+    instances = await recurring_service.calculate_occurrences(
+tests\unit\test_recurring_tasks.py:60: in calculate_occurrences
+    if end_date and current.date() > end_date:
+E   TypeError: can't compare datetime.datetime to datetime.date
+_____________ TestMonthlyDateRecurrence.test_monthly_end_of_month _____________
+tests\unit\test_recurring_tasks.py:262: in test_monthly_end_of_month
+    assert len(instances) >= 4
+E   assert 3 >= 4
+E    +  where 3 = len([datetime.datetime(2025, 1, 31, 9, 0), datetime.datetime(2025, 3, 31, 9, 0), datetime.datetime(2025, 5, 31, 9, 0)])
+______________ TestCustomRuleRecurrence.test_custom_rrule_daily _______________
+tests\unit\test_recurring_tasks.py:312: in test_custom_rrule_daily
+    assert len(instances) == 5
+E   assert 1 == 5
+E    +  where 1 = len([datetime.datetime(2025, 2, 5, 9, 0)])
+_____________ TestCustomRuleRecurrence.test_custom_rrule_complex ______________
+tests\unit\test_recurring_tasks.py:326: in test_custom_rrule_complex
+    assert len(instances) == 5
+E   assert 1 == 5
+E    +  where 1 = len([datetime.datetime(2025, 1, 6, 9, 0)])
+________________ TestEdgeCases.test_timezone_changes_in_config ________________
+tests\unit\test_recurring_tasks.py:370: in test_timezone_changes_in_config
+    instances_utc = await recurring_service.calculate_occurrences(
+tests\unit\test_recurring_tasks.py:60: in calculate_occurrences
+    if end_date and current.date() > end_date:
+E   TypeError: can't compare datetime.datetime to datetime.date
+____________ TestConfigurationValidation.test_invalid_day_of_week _____________
+tests\unit\test_recurring_tasks.py:473: in test_invalid_day_of_week
+    with pytest.raises((ValueError, KeyError)):
+E   Failed: DID NOT RAISE (<class 'ValueError'>, <class 'KeyError'>)
+____________ TestConfigurationValidation.test_invalid_day_of_month ____________
+tests\unit\test_recurring_tasks.py:483: in test_invalid_day_of_month
+    with pytest.raises((ValueError, KeyError)):
+E   Failed: DID NOT RAISE (<class 'ValueError'>, <class 'KeyError'>)
+_____________ TestPerformance.test_1000_instances_generation_time _____________
+tests\unit\test_recurring_tasks.py:503: in test_1000_instances_generation_time
+    instances = await recurring_service.calculate_occurrences(
+tests\unit\test_recurring_tasks.py:60: in calculate_occurrences
+    if end_date and current.date() > end_date:
+E   TypeError: can't compare datetime.datetime to datetime.date
+_______________ TestReminderCreation.test_create_email_reminder _______________
+tests\unit\test_reminders.py:194: in test_create_email_reminder
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+______________ TestReminderCreation.test_create_in_app_reminder _______________
+tests\unit\test_reminders.py:210: in test_create_in_app_reminder
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+_______________ TestReminderCreation.test_create_push_reminder ________________
+tests\unit\test_reminders.py:224: in test_create_push_reminder
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+______ TestReminderCreation.test_create_reminder_with_various_intervals _______
+tests\unit\test_reminders.py:240: in test_create_reminder_with_various_intervals
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+_________ TestTimezoneConversions.test_timezone_conversion_utc_to_est _________
+tests\unit\test_reminders.py:267: in test_timezone_conversion_utc_to_est
+    assert reminder_time.hour == 9  # 9 AM EST
+E   AssertionError: assert 4 == 9
+E    +  where 4 = datetime.datetime(2025, 2, 15, 4, 15, tzinfo=<DstTzInfo 'America/New_York' EST-1 day, 19:00:00 STD>).hour
+____________ TestDaprIntegration.test_schedule_reminder_successful ____________
+tests\unit\test_reminders.py:354: in test_schedule_reminder_successful
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+_______________ TestDaprIntegration.test_retry_on_dapr_failure ________________
+tests\unit\test_reminders.py:381: in test_retry_on_dapr_failure
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+__________________ TestDaprIntegration.test_timeout_handling __________________
+tests\unit\test_reminders.py:401: in test_timeout_handling
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+____________ TestReminderUpdates.test_update_notify_before_minutes ____________
+tests\unit\test_reminders.py:421: in test_update_notify_before_minutes
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+________________ TestReminderUpdates.test_update_reminder_type ________________
+tests\unit\test_reminders.py:439: in test_update_reminder_type
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+________________ TestReminderCancellation.test_cancel_reminder ________________
+tests\unit\test_reminders.py:469: in test_cancel_reminder
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+______________ TestReminderQuerying.test_list_reminders_for_task ______________
+tests\unit\test_reminders.py:502: in test_list_reminders_for_task
+    await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+__________ TestReminderQuerying.test_list_reminders_different_tasks ___________
+tests\unit\test_reminders.py:523: in test_list_reminders_different_tasks
+    await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+___________ TestReminderEdgeCases.test_zero_minutes_before_reminder ___________
+tests\unit\test_reminders.py:558: in test_zero_minutes_before_reminder
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+_____________ TestReminderEdgeCases.test_very_large_notify_before _____________
+tests\unit\test_reminders.py:572: in test_very_large_notify_before
+    reminder = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+___________ TestReminderEdgeCases.test_multiple_reminders_same_task ___________
+tests\unit\test_reminders.py:586: in test_multiple_reminders_same_task
+    reminder1 = await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+_____________ TestReminderPerformance.test_bulk_reminder_creation _____________
+tests\unit\test_reminders.py:622: in test_bulk_reminder_creation
+    await reminder_service.create_reminder(
+tests\unit\test_reminders.py:59: in create_reminder
+    await self.schedule_reminder_via_dapr(reminder)
+tests\unit\test_reminders.py:74: in schedule_reminder_via_dapr
+    "data": json.dumps(reminder),
+C:\Program Files\Python312\Lib\json\__init__.py:231: in dumps
+    return _default_encoder.encode(obj)
+C:\Program Files\Python312\Lib\json\encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+C:\Program Files\Python312\Lib\json\encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+C:\Program Files\Python312\Lib\json\encoder.py:180: in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+E   TypeError: Object of type datetime is not JSON serializable
+________________ TestCombinedFilters.test_filter_text_and_tags ________________
+tests\unit\test_search.py:355: in test_filter_text_and_tags
+    assert result["total_count"] > 0
+E   assert 0 > 0
+_________________ TestPagination.test_pagination_second_page __________________
+tests\unit\test_search.py:466: in test_pagination_second_page
+    assert result["has_more"] is True
+E   assert False is True
+_______________ TestTagDeletion.test_delete_tag_user_isolation ________________
+tests\unit\test_tags.py:480: in test_delete_tag_user_isolation
+    await tags_service.add_tags_to_task(1, ["work"], "user2")
+tests\unit\test_tags.py:103: in add_tags_to_task
+    raise ValueError(f"Tag '{tag_name}' not found for user {user_id}")
+E   ValueError: Tag 'work' not found for user user2
+============================== warnings summary ===============================
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451
+  C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\sqlmodel\main.py:451: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    new_cls = super().__new__(cls, name, bases, dict_used, **config_kwargs)
+
+C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\pydantic\_internal\_generate_schema.py:319: 11 warnings
+  C:\Users\Mustafa Qazi\AppData\Roaming\Python\Python312\site-packages\pydantic\_internal\_generate_schema.py:319: PydanticDeprecatedSince20: `json_encoders` is deprecated. See https://docs.pydantic.dev/2.12/concepts/serialization/#custom-serializers for alternatives. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    warnings.warn(
+
+src\schemas\recurring.py:32
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:32: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("recurrence_config")
+
+src\schemas\recurring.py:18
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:18: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurringTaskCreate(BaseModel):
+
+src\schemas\recurring.py:97
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:97: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurringTaskUpdate(BaseModel):
+
+src\schemas\recurring.py:116
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:116: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurrenceInstanceResponse(BaseModel):
+
+src\schemas\recurring.py:129
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\recurring.py:129: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class RecurrenceResponse(BaseModel):
+
+src\schemas\reminders.py:32
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:32: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("timezone")
+
+src\schemas\reminders.py:17
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class ReminderCreate(BaseModel):
+
+src\schemas\reminders.py:63
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:63: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("timezone")
+
+src\schemas\reminders.py:51
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:51: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class ReminderUpdate(BaseModel):
+
+src\schemas\reminders.py:84
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\reminders.py:84: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class ReminderResponse(BaseModel):
+
+src\schemas\tags.py:18
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:18: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("color")
+
+src\schemas\tags.py:9
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:9: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagCreate(BaseModel):
+
+src\schemas\tags.py:36
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:36: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagResponse(BaseModel):
+
+src\schemas\tags.py:62
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:62: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class PriorityRequest(BaseModel):
+
+src\schemas\tags.py:80
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:80: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class PriorityResponse(BaseModel):
+
+src\schemas\tags.py:100
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:100: PydanticDeprecatedSince20: `min_items` is deprecated and will be removed, use `min_length` instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    tag_ids: list[int] = Field(
+
+src\schemas\tags.py:97
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:97: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagAssignmentRequest(BaseModel):
+
+src\schemas\tags.py:114
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\tags.py:114: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TagAssignmentResponse(BaseModel):
+
+src\schemas\search.py:50
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:50: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    @validator("status")
+
+src\schemas\search.py:24
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:24: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class FilterConfig(BaseModel):
+
+src\schemas\search.py:69
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:69: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class SearchRequest(BaseModel):
+
+src\schemas\search.py:120
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:120: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TaskSearchResult(BaseModel):
+
+src\schemas\search.py:138
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\search.py:138: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class SearchResponse(BaseModel):
+
+src\schemas\__init__.py:35
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:35: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class UserSignup(BaseModel):
+
+src\schemas\__init__.py:50
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:50: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class UserLogin(BaseModel):
+
+src\schemas\__init__.py:65
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:65: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class AuthResponse(BaseModel):
+
+src\schemas\__init__.py:82
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:82: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class VerifyResponse(BaseModel):
+
+src\schemas\__init__.py:115
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\schemas\__init__.py:115: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.12/migration/
+    class TaskResponse(BaseModel):
+
+src\routes\tasks.py:51
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\src\routes\tasks.py:51: DeprecationWarning: `regex` has been deprecated, please use `pattern` instead
+    status: str = Query("all", regex="^(all|pending|completed)$"),
+
+tests/unit/test_reminders.py: 16 warnings
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\tests\unit\test_reminders.py:53: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "created_at": datetime.utcnow(),
+
+tests/unit/test_search.py: 11004 warnings
+  E:\GH-Q4\Hackathon2\todo-app-Phase5\backend\tests\unit\test_search.py:56: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "created_at": created_at or datetime.utcnow(),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.12.0-final-0 _______________
+
+Name                              Stmts   Miss  Cover   Missing
+---------------------------------------------------------------
+src\__init__.py                       3      0   100%
+src\config.py                        18      2    89%   45, 55
+src\dapr\__init__.py                  2      2     0%   3-5
+src\dapr\client.py                   64     64     0%   3-283
+src\db.py                            20      5    75%   18, 43-47
+src\dependencies\__init__.py          0      0   100%
+src\kafka\__init__.py                 3      3     0%   3-18
+src\kafka\publisher.py               60     60     0%   3-280
+src\kafka\schemas.py                 83     83     0%   3-258
+src\main.py                          21      4    81%   24-27, 58
+src\middleware\__init__.py            3      3     0%   6-17
+src\middleware\rate_limiting.py     109    109     0%   7-347
+src\models.py                        81      0   100%
+src\routes\__init__.py                0      0   100%
+src\routes\auth.py                   51     34    33%   37-77, 103-123, 143-162
+src\routes\recurring.py              92     92     0%   3-307
+src\routes\reminders.py             105    105     0%   3-338
+src\routes\search.py                 61     61     0%   3-184
+src\routes\tags.py                  126    126     0%   3-416
+src\routes\tasks.py                  79     56    29%   20, 38-46, 56-65, 75-85, 96-122, 133-152, 162-173
+src\schemas.py                       41     41     0%   3-104
+src\schemas\__init__.py              46      0   100%
+src\schemas\recurring.py             88     37    58%   35-78
+src\schemas\reminders.py             50     12    76%   35-39, 66-72
+src\schemas\search.py                57      3    95%   53-55
+src\schemas\tags.py                  47      5    89%   21-25
+src\services\__init__.py              4      4     0%   9-13
+src\services\recurring_tasks.py     185    185     0%   7-615
+src\services\reminders.py           165    165     0%   7-628
+src\services\search_service.py      164    164     0%   7-618
+src\utils\__init__.py                 3      0   100%
+src\utils\jwt.py                     23     17    26%   32-45, 69-80, 102-106
+src\utils\password.py                19     13    32%   23-26, 40, 59-71
+---------------------------------------------------------------
+TOTAL                              1873   1455    22%
+Coverage HTML written to dir htmlcov
+=========================== short test summary info ===========================
+FAILED tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_every_1_day
+FAILED tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_every_2_days
+FAILED tests/unit/test_recurring_tasks.py::TestDailyRecurrence::test_daily_every_5_days
+FAILED tests/unit/test_recurring_tasks.py::TestMonthlyDateRecurrence::test_monthly_end_of_month
+FAILED tests/unit/test_recurring_tasks.py::TestCustomRuleRecurrence::test_custom_rrule_daily
+FAILED tests/unit/test_recurring_tasks.py::TestCustomRuleRecurrence::test_custom_rrule_complex
+FAILED tests/unit/test_recurring_tasks.py::TestEdgeCases::test_timezone_changes_in_config
+FAILED tests/unit/test_recurring_tasks.py::TestConfigurationValidation::test_invalid_day_of_week
+FAILED tests/unit/test_recurring_tasks.py::TestConfigurationValidation::test_invalid_day_of_month
+FAILED tests/unit/test_recurring_tasks.py::TestPerformance::test_1000_instances_generation_time
+FAILED tests/unit/test_reminders.py::TestReminderCreation::test_create_email_reminder
+FAILED tests/unit/test_reminders.py::TestReminderCreation::test_create_in_app_reminder
+FAILED tests/unit/test_reminders.py::TestReminderCreation::test_create_push_reminder
+FAILED tests/unit/test_reminders.py::TestReminderCreation::test_create_reminder_with_various_intervals
+FAILED tests/unit/test_reminders.py::TestTimezoneConversions::test_timezone_conversion_utc_to_est
+FAILED tests/unit/test_reminders.py::TestDaprIntegration::test_schedule_reminder_successful
+FAILED tests/unit/test_reminders.py::TestDaprIntegration::test_retry_on_dapr_failure
+FAILED tests/unit/test_reminders.py::TestDaprIntegration::test_timeout_handling
+FAILED tests/unit/test_reminders.py::TestReminderUpdates::test_update_notify_before_minutes
+FAILED tests/unit/test_reminders.py::TestReminderUpdates::test_update_reminder_type
+FAILED tests/unit/test_reminders.py::TestReminderCancellation::test_cancel_reminder
+FAILED tests/unit/test_reminders.py::TestReminderQuerying::test_list_reminders_for_task
+FAILED tests/unit/test_reminders.py::TestReminderQuerying::test_list_reminders_different_tasks
+FAILED tests/unit/test_reminders.py::TestReminderEdgeCases::test_zero_minutes_before_reminder
+FAILED tests/unit/test_reminders.py::TestReminderEdgeCases::test_very_large_notify_before
+FAILED tests/unit/test_reminders.py::TestReminderEdgeCases::test_multiple_reminders_same_task
+FAILED tests/unit/test_reminders.py::TestReminderPerformance::test_bulk_reminder_creation
+FAILED tests/unit/test_search.py::TestCombinedFilters::test_filter_text_and_tags
+FAILED tests/unit/test_search.py::TestPagination::test_pagination_second_page
+FAILED tests/unit/test_tags.py::TestTagDeletion::test_delete_tag_user_isolation
+=============== 30 failed, 128 passed, 11067 warnings in 17.47s ===============

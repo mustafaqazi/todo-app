@@ -1,0 +1,131 @@
+---
+# OCI Block Volume Storage Classes
+# Provides persistent storage backed by OCI Block Volumes
+
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: oci-bv-standard
+  annotations:
+    description: "Standard OCI Block Volume storage class (10 VPUs per GB)"
+provisioner: blockvolume.csi.oraclecloud.com
+parameters:
+  # 10 VPUs per GB: balanced performance/cost
+  vpusPerGB: "10"
+  # OCI compartment for volumes
+  compartmentOcid: "${OCI_COMPARTMENT_ID}"
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: oci-bv-high-perf
+  annotations:
+    description: "High-performance OCI Block Volume storage class (20 VPUs per GB)"
+provisioner: blockvolume.csi.oraclecloud.com
+parameters:
+  # 20 VPUs per GB: high performance for Kafka and Prometheus
+  vpusPerGB: "20"
+  compartmentOcid: "${OCI_COMPARTMENT_ID}"
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+
+---
+# Persistent Volume Claims for Kafka Brokers
+# These are created by StatefulSet volumeClaimTemplates
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-broker-0-pvc
+  namespace: kafka
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv-standard
+  resources:
+    requests:
+      storage: 100Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-broker-1-pvc
+  namespace: kafka
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv-standard
+  resources:
+    requests:
+      storage: 100Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-broker-2-pvc
+  namespace: kafka
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv-standard
+  resources:
+    requests:
+      storage: 100Gi
+
+---
+# Persistent Volume Claim for Prometheus
+# Stores 15 days of metrics
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus-pvc
+  namespace: monitoring
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv-standard
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+# Persistent Volume Claim for Grafana
+# Stores dashboards and datasources
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-pvc
+  namespace: monitoring
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv-standard
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+# Persistent Volume Claim for PostgreSQL Backups
+# Backup storage accessible from backup jobs
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-backup-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv-standard
+  resources:
+    requests:
+      storage: 20Gi

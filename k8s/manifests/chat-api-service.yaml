@@ -1,0 +1,31 @@
+# T047: Chat API Service (ClusterIP)
+# Exposes Chat API internally for inter-service communication
+# Port: 8000 (HTTP)
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-api
+  namespace: todo-app
+  labels:
+    app: chat-api
+    version: 1.0.0
+  annotations:
+    description: "Chat API service for internal cluster communication"
+
+spec:
+  type: ClusterIP  # Internal only, no external access
+
+  # Selector matches pod labels from deployment
+  selector:
+    app: chat-api
+
+  # Port mapping
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8000              # Service port (internal)
+    targetPort: 8000        # Container port
+
+  # Session affinity for stateful operations (optional)
+  sessionAffinity: None

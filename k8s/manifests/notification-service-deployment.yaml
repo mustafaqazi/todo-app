@@ -1,0 +1,182 @@
+# T047: Notification Service Deployment
+# Consumes reminder events from Kafka pubsub and sends notifications
+# Integrates with SendGrid (email) and Firebase Cloud Messaging (push notifications)
+# Dapr sidecar handles Kafka subscription and state management
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: todo-app
+  labels:
+    app: notification-service
+    version: 1.0.0
+    phase: 5
+  annotations:
+    description: "Event consumer for sending email and push notifications"
+
+spec:
+  replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  selector:
+    matchLabels:
+      app: notification-service
+
+  template:
+    metadata:
+      name: notification-service
+      namespace: todo-app
+      labels:
+        app: notification-service
+        version: 1.0.0
+      annotations:
+        # Dapr configuration for Kafka consumer
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "notification-service"
+        dapr.io/app-port: "8001"
+        # Observability
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+
+    spec:
+      serviceAccountName: notification-service
+      terminationGracePeriodSeconds: 30
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      # Init container: Wait for Kafka to be ready
+      initContainers:
+      - name: wait-for-kafka
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for Kafka brokers to be ready..."
+          until nc -z -v kafka.kafka.svc.cluster.local 9092; do
+            echo "Kafka not ready, waiting..."
+            sleep 2
+          done
+          echo "Kafka is ready!"
+
+      containers:
+
+      - name: notification-service
+        image: todo-app-notification-service:latest
+        imagePullPolicy: Never
+
+        ports:
+        - name: http
+          containerPort: 8001
+          protocol: TCP
+
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secrets
+
+        env:
+        - name: APP_ENV
+          value: "production"
+        - name: LOG_LEVEL
+          value: "INFO"
+        - name: SERVICE_NAME
+          value: "notification-service"
+        - name: DAPR_HOST
+          value: "localhost"
+        - name: DAPR_PORT
+          value: "3500"
+
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          timeoutSeconds: 3
+          periodSeconds: 30
+          successThreshold: 1
+          failureThreshold: 3
+
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          timeoutSeconds: 3
+          periodSeconds: 30
+          failureThreshold: 3
+
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: app-cache
+          mountPath: /app/.cache
+
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: app-cache
+        emptyDir: {}
+
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - notification-service
+              topologyKey: kubernetes.io/hostname
+
+---
+
+# ServiceAccount for notification-service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification-service
+  namespace: todo-app
+  labels:
+    app: notification-service
+
+---
+
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notification-service-pdb
+  namespace: todo-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: notification-service

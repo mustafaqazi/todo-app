@@ -1,5 +1,5 @@
 # 1. Make sure you're in the right folder
-cd E:\GH-Q4\todo-app-Phase2
+cd E:\GH-Q4\todo-app-Phase4
 
 # 2. Stage all changes
 git add .

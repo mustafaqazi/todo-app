@@ -63,7 +63,7 @@ spec:
               drop:
               - ALL
             readOnlyRootFilesystem: false
-          image: "todo-backend:latest"
+          image: "docker.io/library/todo-app-backend:latest"
           imagePullPolicy: Never
           ports:
             - name: http
