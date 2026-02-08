@@ -8,7 +8,7 @@ metadata:
   name: todo-app
   labels:
     app: todo-app
-    phase: 5
+    phase: "5"
 
 ---
 
@@ -19,7 +19,7 @@ metadata:
   namespace: todo-app
   labels:
     app: chat-api
-    version: 1.0.0
+    version: "1.0.0"
 
 ---
 
@@ -30,8 +30,8 @@ metadata:
   namespace: todo-app
   labels:
     app: chat-api
-    version: 1.0.0
-    phase: 5
+    version: "1.0.0"
+    phase: "5"
   annotations:
     description: "Chat API with Phase 5 advanced features (recurring, reminders, tags, search)"
 
@@ -55,7 +55,7 @@ spec:
       namespace: todo-app
       labels:
         app: chat-api
-        version: 1.0.0
+        version: "1.0.0"
       annotations:
         # Dapr sidecar injection (T049: Event streaming integration)
         dapr.io/enabled: "true"

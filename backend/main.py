@@ -1,5 +1,6 @@
 """FastAPI application entry point"""
 
+import asyncio
 import logging
 import re
 from contextlib import asynccontextmanager
@@ -47,8 +48,13 @@ async def lifespan(app: FastAPI):
     # Initialize Kafka Publisher for Phase V event streaming (T028)
     try:
         kafka_publisher = KafkaPublisher(brokers="localhost:9092")
-        await kafka_publisher.connect()
-        logger.info("Kafka Publisher initialized and connected")
+        # Add timeout to avoid blocking startup if Kafka is unavailable
+        try:
+            await asyncio.wait_for(kafka_publisher.connect(), timeout=5.0)
+            logger.info("Kafka Publisher initialized and connected")
+        except asyncio.TimeoutError:
+            logger.warning("Kafka Publisher connection timed out (5s), continuing in degraded mode")
+            kafka_publisher = None
     except Exception as e:
         logger.warning(f"Failed to initialize Kafka Publisher (optional): {str(e)}")
         # Continue startup even if Kafka is unavailable (degraded mode)

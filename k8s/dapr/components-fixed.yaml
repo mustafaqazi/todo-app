@@ -1,0 +1,47 @@
+# Dapr Components Configuration (Fixed for compatibility - Kafka removed)
+# Essential components for event-driven architecture
+
+---
+
+# ========== StateStore Component: PostgreSQL ==========
+# Used by: Notification Service, Recurring Task Service
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub
+  namespace: todo-app
+spec:
+  type: pubsub.in-memory
+  version: v1
+  metadata: []
+
+---
+
+# ========== StateStore Component: PostgreSQL ==========
+# Used by: Notification Service, Recurring Task Service
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+  namespace: todo-app
+spec:
+  type: state.in-memory
+  version: v1
+  metadata: []
+
+---
+
+# ========== Secrets Component: Kubernetes Secrets ==========
+# Used by: All services
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kubernetes-secrets
+  namespace: todo-app
+spec:
+  type: secretstores.kubernetes
+  version: v1
+  metadata:
+  - name: auth
+    value: "pod"
+

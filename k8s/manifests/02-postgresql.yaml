@@ -1,0 +1,242 @@
+# T050: PostgreSQL StatefulSet Deployment
+# Phase 5 Deployment: Primary database for todo-app
+# StatefulSet ensures stable network identity and persistent storage
+# Note: For production, use managed PostgreSQL (AWS RDS, Azure Database, Google Cloud SQL)
+# Database: todo_db, User: todo_user
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: "5"
+  annotations:
+    description: "PostgreSQL database and user configuration"
+data:
+  POSTGRES_DB: "todo_db"
+  POSTGRES_USER: "todo_user"
+  POSTGRES_INITDB_ARGS: "-c shared_buffers=256MB -c max_connections=200"
+
+---
+
+# PostgreSQL Initialization Script
+# Creates required database schema and extensions
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-scripts
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: "5"
+  annotations:
+    description: "SQL initialization scripts for database setup"
+data:
+  01-init-extensions.sql: |
+    -- Enable PostgreSQL extensions for todo-app
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+    CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+    CREATE EXTENSION IF NOT EXISTS "btree_gin";
+    CREATE EXTENSION IF NOT EXISTS "btree_gist";
+
+  02-init-schema.sql: |
+    -- Database schema will be created by SQLAlchemy (ORM)
+    -- This script is placeholder for any manual schema setup
+    -- Ensure todo_user has proper permissions
+    GRANT CREATE ON DATABASE todo_db TO todo_user;
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: "5"
+  annotations:
+    description: "PostgreSQL database service (ClusterIP)"
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: postgres
+    protocol: TCP
+  sessionAffinity: None
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+    version: "15"
+    phase: "5"
+  annotations:
+    description: "PostgreSQL StatefulSet for todo-app (15-alpine)"
+
+spec:
+  serviceName: postgres  # Headless service for StatefulSet
+  replicas: 1  # Single replica for Phase 5 (no HA required)
+
+  selector:
+    matchLabels:
+      app: postgres
+
+  template:
+    metadata:
+      labels:
+        app: postgres
+        version: "15"
+        phase: "5"
+      annotations:
+        dapr.io/enabled: "false"  # PostgreSQL does not use Dapr
+
+    spec:
+      serviceAccountName: postgres
+      terminationGracePeriodSeconds: 60
+
+      # Pod-level security context
+      securityContext:
+        fsGroup: 999  # PostgreSQL runs as postgres user (uid 999)
+        fsGroupChangePolicy: "OnRootMismatch"
+
+      containers:
+
+      - name: postgres
+        image: postgres:15-alpine
+        imagePullPolicy: IfNotPresent
+
+        ports:
+        - name: postgres
+          containerPort: 5432
+          protocol: TCP
+
+        # Load configuration from ConfigMap
+        envFrom:
+        - configMapRef:
+            name: postgres-config
+
+        # Sensitive credentials from Secret
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: DATABASE_PASSWORD
+
+        # Resource management
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+
+        # Readiness probe: Can accept connections?
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U todo_user -h localhost
+          initialDelaySeconds: 15
+          timeoutSeconds: 5
+          periodSeconds: 30
+          successThreshold: 1
+          failureThreshold: 3
+
+        # Liveness probe: Is PostgreSQL process alive?
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U todo_user -h localhost
+          initialDelaySeconds: 30
+          timeoutSeconds: 5
+          periodSeconds: 60
+          failureThreshold: 3
+
+        # Container-level security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false  # PostgreSQL requires write access
+          capabilities:
+            drop:
+            - ALL
+            add:
+            - CHOWN
+            - SETUID
+            - SETGID
+            - DAC_OVERRIDE
+
+        volumeMounts:
+        # PostgreSQL data directory
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+          subPath: postgres  # Use subdirectory for PVC compatibility
+
+        # Initialization scripts
+        - name: postgres-init
+          mountPath: /docker-entrypoint-initdb.d
+
+        # Temporary files
+        - name: postgres-tmp
+          mountPath: /tmp
+
+      volumes:
+      # Initialization scripts from ConfigMap
+      - name: postgres-init
+        configMap:
+          name: postgres-init-scripts
+          optional: true
+          defaultMode: 0755
+
+      # Ephemeral storage for Minikube; use PVC for production
+      - name: postgres-tmp
+        emptyDir: {}
+
+  volumeClaimTemplates:
+  # Persistent volume for PostgreSQL data (Minikube: hostPath; production: managed storage)
+  - metadata:
+      name: postgres-storage
+      labels:
+        app: postgres
+        phase: "5"
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      # For Minikube, storage class is 'standard' (hostPath)
+      # For production, use managed storage class (e.g., gp2, pd-standard)
+      storageClassName: standard
+
+---
+
+# Pod Disruption Budget: Ensure PostgreSQL availability
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: postgres-pdb
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: "5"
+spec:
+  maxUnavailable: 0  # PostgreSQL must always be available (single replica)
+  selector:
+    matchLabels:
+      app: postgres

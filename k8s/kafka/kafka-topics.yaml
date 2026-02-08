@@ -24,7 +24,7 @@ spec:
 
   # Replication factor for durability
   # Minikube: 1, Production: 3
-  replicationFactor: 1
+  replicas: 1
 
   # Topic retention configuration
   config:
@@ -68,7 +68,7 @@ metadata:
 
 spec:
   partitions: 3
-  replicationFactor: 1
+  replicas: 1
 
   config:
     retention.ms: "604800000"       # 7 days
@@ -98,7 +98,7 @@ metadata:
 
 spec:
   partitions: 3
-  replicationFactor: 1
+  replicas: 1
 
   config:
     retention.ms: "604800000"
@@ -127,7 +127,7 @@ metadata:
 
 spec:
   partitions: 1
-  replicationFactor: 1
+  replicas: 1
 
   config:
     retention.ms: "2592000000"      # 30 days for audit
@@ -152,7 +152,7 @@ metadata:
 
 spec:
   partitions: 1
-  replicationFactor: 1
+  replicas: 1
 
   config:
     retention.ms: "2592000000"      # 30 days for troubleshooting

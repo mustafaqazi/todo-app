@@ -84,7 +84,7 @@ class TaskEvent(BaseEvent):
 class TaskCreatedEvent(TaskEvent):
     """Event published when a new task is created."""
 
-    event_type: EventType = Field(default=EventType.TASK_CREATED, const=True)
+    event_type: EventType = Field(default=EventType.TASK_CREATED)
 
     class Config:
         json_schema_extra = {
@@ -104,7 +104,7 @@ class TaskCreatedEvent(TaskEvent):
 class TaskUpdatedEvent(TaskEvent):
     """Event published when a task is updated."""
 
-    event_type: EventType = Field(default=EventType.TASK_UPDATED, const=True)
+    event_type: EventType = Field(default=EventType.TASK_UPDATED)
     changed_fields: Dict[str, Any] = Field(
         default_factory=dict,
         description="Fields that were changed {field: new_value}"
@@ -132,7 +132,7 @@ class TaskUpdatedEvent(TaskEvent):
 class TaskCompletedEvent(TaskEvent):
     """Event published when a task is marked complete."""
 
-    event_type: EventType = Field(default=EventType.TASK_COMPLETED, const=True)
+    event_type: EventType = Field(default=EventType.TASK_COMPLETED)
     completed_at: datetime = Field(
         default_factory=datetime.utcnow,
         description="When task was completed"
@@ -157,7 +157,7 @@ class TaskCompletedEvent(TaskEvent):
 class TaskDeletedEvent(BaseEvent):
     """Event published when a task is deleted."""
 
-    event_type: EventType = Field(default=EventType.TASK_DELETED, const=True)
+    event_type: EventType = Field(default=EventType.TASK_DELETED)
     title: str = Field(..., description="Task title (for audit trail)")
 
     class Config:
@@ -176,7 +176,7 @@ class TaskDeletedEvent(BaseEvent):
 class RecurrenceCreatedEvent(BaseEvent):
     """Event published when a recurrence pattern is created."""
 
-    event_type: EventType = Field(default=EventType.RECURRENCE_CREATED, const=True)
+    event_type: EventType = Field(default=EventType.RECURRENCE_CREATED)
     recurrence_pattern: str = Field(..., description="Pattern type (daily, weekly, etc.)")
     recurrence_config: Dict[str, Any] = Field(
         ...,
@@ -205,7 +205,7 @@ class RecurrenceCreatedEvent(BaseEvent):
 class ReminderScheduledEvent(BaseEvent):
     """Event published when a reminder is scheduled."""
 
-    event_type: EventType = Field(default=EventType.REMINDER_SCHEDULED, const=True)
+    event_type: EventType = Field(default=EventType.REMINDER_SCHEDULED)
     reminder_type: str = Field(..., description="Type (email, push, in_app)")
     notify_before_minutes: int = Field(..., description="Minutes before due time")
     scheduled_for: datetime = Field(..., description="When reminder should fire")
@@ -228,7 +228,7 @@ class ReminderScheduledEvent(BaseEvent):
 class PriorityChangedEvent(BaseEvent):
     """Event published when task priority changes."""
 
-    event_type: EventType = Field(default=EventType.PRIORITY_CHANGED, const=True)
+    event_type: EventType = Field(default=EventType.PRIORITY_CHANGED)
     old_priority: Optional[int] = Field(None, description="Previous priority (1-4)")
     new_priority: int = Field(..., ge=1, le=4, description="New priority (1-4)")
 
@@ -249,7 +249,7 @@ class PriorityChangedEvent(BaseEvent):
 class TagsModifiedEvent(BaseEvent):
     """Event published when task tags are modified."""
 
-    event_type: EventType = Field(default=EventType.TAGS_MODIFIED, const=True)
+    event_type: EventType = Field(default=EventType.TAGS_MODIFIED)
     added_tags: list[str] = Field(default_factory=list, description="Tag names added")
     removed_tags: list[str] = Field(default_factory=list, description="Tag names removed")
     current_tags: list[str] = Field(default_factory=list, description="All tags after modification")

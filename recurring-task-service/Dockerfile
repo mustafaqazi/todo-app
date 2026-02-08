@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir uv==0.1.41
 COPY recurring-task-service/requirements.txt ./
 
 # Install dependencies in virtual environment
-RUN uv pip install --system-site-packages --no-cache -r requirements.txt
+RUN UV_HTTP_TIMEOUT=120 uv pip install --system --break-system-packages -r requirements.txt
 
 # ============================================================================
 # RUNTIME STAGE: Minimal image with only runtime dependencies

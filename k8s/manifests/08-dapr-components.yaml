@@ -1,0 +1,336 @@
+# T050: Dapr Components Configuration
+# Phase 5 Deployment: Dapr sidecar runtime components
+# Includes: State Store (PostgreSQL), Pub/Sub (Kafka), Service Invocation
+# Components are scoped to todo-app namespace and shared by all services
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dapr-system
+  labels:
+    app: dapr
+    phase: "5"
+  annotations:
+    description: "Dapr control plane namespace (if using Dapr in separate ns)"
+
+---
+
+# ========== Dapr State Store (PostgreSQL) ==========
+# Stores distributed state for all services
+# Used by: Chat API, Notification Service, Recurring Task Service
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: postgres-state-store
+  namespace: todo-app
+  labels:
+    app: dapr
+    component: state-store
+    phase: "5"
+  annotations:
+    description: "PostgreSQL state store for distributed state management"
+
+spec:
+  type: state.postgresql
+  version: v1
+
+  metadata:
+  # PostgreSQL connection parameters
+  - name: connectionString
+    value: "host=postgres.todo-app.svc.cluster.local port=5432 user=todo_user password=CHANGE_ME dbname=todo_db sslmode=disable"
+    # Note: Password should be injected from secret at runtime
+    # See: script/setup-dapr-secrets.sh
+
+  - name: dbName
+    value: "todo_db"
+
+  # Table configuration
+  - name: tableName
+    value: "dapr_state"
+
+  # Connection pooling
+  - name: connectionMaxIdleTime
+    value: "5m"
+
+  - name: connectionMaxLifeTime
+    value: "30m"
+
+  # Query parameters
+  - name: maxConns
+    value: "25"
+
+  # Cleanup policy: delete old states after expiration
+  - name: cleanupInterval
+    value: "1h"
+
+---
+
+# ========== Dapr Pub/Sub (Kafka) ==========
+# Event streaming for microservices
+# Topics: task-events, reminders, task-updates (defined in 03-kafka.yaml)
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kafka-pubsub
+  namespace: todo-app
+  labels:
+    app: dapr
+    component: pubsub
+    phase: "5"
+  annotations:
+    description: "Kafka pub/sub component for event-driven architecture"
+
+spec:
+  type: pubsub.kafka
+  version: v1
+
+  metadata:
+  # Kafka broker addresses (via Strimzi service)
+  - name: brokers
+    value: "kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"
+
+  # Consumer group configuration
+  - name: consumerGroup
+    value: "todo-app-dapr-consumers"
+
+  # Initial offset for new consumer groups
+  - name: initialOffset
+    value: "earliest"
+
+  # Client ID prefix
+  - name: clientID
+    value: "dapr-todo-app"
+
+  # TLS configuration (optional, for production)
+  # - name: tlsEnabled
+  #   value: "true"
+  # - name: skipVerify
+  #   value: "true"
+
+  # SASL authentication (optional, for production with SASL enabled Kafka)
+  # - name: saslEnabled
+  #   value: "true"
+  # - name: saslUser
+  #   value: "kafka-user"
+  # - name: saslPassword
+  #   secretKeyRef:
+  #     name: kafka-creds
+  #     key: password
+
+  # SCRAM mechanism
+  # - name: saslMechanism
+  #   value: "SCRAM-SHA-256"
+
+  # Protocol version
+  - name: version
+    value: "3.2.0"
+
+  # Session timeout
+  - name: sessionTimeout
+    value: "30s"
+
+  # Heartbeat interval
+  - name: heartbeatInterval
+    value: "3s"
+
+  # Consumer fetch size
+  - name: fetchMin
+    value: "1"
+
+  - name: fetchDefault
+    value: "1000000"
+
+  - name: fetchMax
+    value: "52428800"
+
+---
+
+# ========== Dapr Binding (Optional: SendGrid for email) ==========
+# Binding component for outbound operations (email, webhooks, etc.)
+# Used by Notification Service to send emails via SendGrid
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: sendgrid-binding
+  namespace: todo-app
+  labels:
+    app: dapr
+    component: binding
+    phase: "5"
+  annotations:
+    description: "SendGrid binding for email notifications"
+
+spec:
+  type: bindings.sendgrid
+  version: v1
+
+  metadata:
+  # SendGrid API key (from secrets)
+  - name: apiKey
+    secretKeyRef:
+      name: app-secrets
+      key: SENDGRID_API_KEY
+
+---
+
+# ========== Dapr Service Invocation ==========
+# Service-to-service communication (built-in, no component needed)
+# Enables: chat-api -> dapr -> notification-service, etc.
+# Configuration: Use dapr.io/app-id annotations in pod specs (done in deployment files)
+
+---
+
+# ========== Dapr Secret Store (Kubernetes Secrets) ==========
+# Accesses Kubernetes secrets securely
+# Used by components to retrieve sensitive data
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kubernetes-secret-store
+  namespace: todo-app
+  labels:
+    app: dapr
+    component: secretstore
+    phase: "5"
+  annotations:
+    description: "Kubernetes secret store for accessing Kubernetes secrets"
+
+spec:
+  type: secretstores.kubernetes
+  version: v1
+  metadata: []
+
+---
+
+# ========== Dapr State Query Configuration ==========
+# Optional: Configure state query capabilities for querying stored state
+# Requires PostgreSQL state store with state.postgresql.query enabled
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: postgres-query
+  namespace: todo-app
+  labels:
+    app: dapr
+    component: query
+    phase: "5"
+  annotations:
+    description: "PostgreSQL query capabilities for state filtering"
+
+spec:
+  type: state.postgresql
+  version: v1
+
+  metadata:
+  - name: connectionString
+    value: "host=postgres.todo-app.svc.cluster.local port=5432 user=todo_user password=CHANGE_ME dbname=todo_db sslmode=disable"
+
+  - name: tableName
+    value: "dapr_state"
+
+  # Enable query API
+  - name: queryEnabled
+    value: "true"
+
+---
+
+# ========== Dapr Middleware: Tracing ==========
+# Distributed tracing (optional, for observability)
+# Requires Jaeger or similar tracing backend
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: otel-tracing
+  namespace: todo-app
+  labels:
+    app: dapr
+    component: middleware
+    phase: "5"
+  annotations:
+    description: "OpenTelemetry distributed tracing (optional)"
+
+spec:
+  type: middleware.http.otel
+  version: v1
+
+  metadata:
+  # Jaeger collector endpoint
+  - name: samplingRate
+    value: "0.1"  # Sample 10% of requests
+
+  - name: otelExporterOtlpEndpoint
+    value: "http://jaeger-collector.monitoring.svc.cluster.local:4317"  # (optional)
+
+---
+
+# ========== Dapr Configuration ==========
+# Global configuration for all Dapr sidecars in namespace
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: dapr-config
+  namespace: todo-app
+  labels:
+    app: dapr
+    phase: "5"
+  annotations:
+    description: "Dapr configuration for all sidecars in todo-app namespace"
+
+spec:
+  # API configuration
+  api:
+    allowed:
+    - name: dapr.io.http
+      version: v1
+
+  # mTLS configuration (optional)
+  mtls:
+    enabled: false  # Enable for production inter-sidecar mTLS
+
+  # Metrics configuration
+  metrics:
+    enabled: true
+    rules:
+    - actions:
+      - action: include
+        regex: '^dapr_(http|grpc)_'
+
+  # Access control (optional)
+  # Uncomment for strict access control
+  # accessControl:
+  #   allowedApis:
+  #   - name: invoke
+  #     accessLevel: appOnly
+  #   - name: state
+  #     accessLevel: appOnly
+  #   - name: publish
+  #     accessLevel: appOnly
+  #   - name: subscribe
+  #     accessLevel: appOnly
+
+  # Secrets scoping
+  secrets:
+    scopes:
+    - storeName: kubernetes-secret-store
+      defaultAccess: allow
+      allowedSecrets:
+      - "app-secrets"
+      - "kafka-*"
+
+  # Features (enable/disable)
+  features:
+  - name: StateEncryption
+    enabled: false
+
+  # Logging
+  logging:
+    level: info
+    apiLoggingEnabled: false
+
+  # Request timeout
+  httpPipeline:
+    handlers:
+    - name: custom-request-timeout
+      type: middleware.http.ratelimit
+      spec:
+        maxRequestBodySize: 4194304  # 4MB

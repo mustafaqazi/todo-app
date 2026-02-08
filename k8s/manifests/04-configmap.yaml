@@ -1,0 +1,221 @@
+# T050: Application Configuration (ConfigMap)
+# Phase 5 Deployment: Non-sensitive environment configuration
+# Shared across all microservices (Chat API, Notification Service, Recurring Task Service)
+# All sensitive data is in Secrets (01-secrets.yaml)
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: todo-app
+  labels:
+    app: todo-app
+    phase: "5"
+  annotations:
+    description: "Non-sensitive configuration for all microservices"
+
+data:
+  # ========== Database Configuration ==========
+  # PostgreSQL connection parameters
+  # Service name 'postgres' resolves via DNS in todo-app namespace
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_NAME: "todo_db"
+  DB_USER: "todo_user"
+  # DB_PASSWORD is in Secrets (DATABASE_PASSWORD)
+
+  # SQLAlchemy database URL (async driver)
+  # Password is injected from secret at runtime
+  DATABASE_URL: "postgresql+asyncpg://todo_user:CHANGE_ME@postgres.todo-app.svc.cluster.local:5432/todo_db"
+
+  # Database pool configuration
+  DATABASE_POOL_SIZE: "20"
+  DATABASE_POOL_TIMEOUT: "30"
+  DATABASE_MAX_OVERFLOW: "10"
+  DATABASE_POOL_RECYCLE: "3600"
+  DATABASE_ECHO: "false"
+
+  # ========== Dapr Configuration ==========
+  # Dapr sidecar runs on localhost:3500 (injected by Dapr control plane)
+  DAPR_HOST: "localhost"
+  DAPR_PORT: "3500"
+  DAPR_GRPC_PORT: "50001"
+
+  # Dapr state store configuration
+  DAPR_STATE_STORE_NAME: "postgres-state-store"
+
+  # Dapr pub/sub configuration
+  DAPR_PUBSUB_NAME: "kafka-pubsub"
+
+  # ========== Kafka Configuration ==========
+  # Kafka broker addresses (via Strimzi service in kafka namespace)
+  KAFKA_BROKERS: "kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"
+
+  # Alternative: Direct broker access
+  # KAFKA_BROKERS: "kafka-0.kafka-kafka-brokers.kafka.svc.cluster.local:9092,kafka-1.kafka-kafka-brokers.kafka.svc.cluster.local:9092"
+
+  # Kafka topic names
+  KAFKA_TOPIC_TASK_EVENTS: "task-events"
+  KAFKA_TOPIC_REMINDERS: "reminders"
+  KAFKA_TOPIC_TASK_UPDATES: "task-updates"
+
+  # Kafka consumer configuration
+  KAFKA_CONSUMER_GROUP: "todo-app-consumers"
+  KAFKA_AUTO_OFFSET_RESET: "earliest"
+  KAFKA_ENABLE_AUTO_COMMIT: "true"
+  KAFKA_AUTO_COMMIT_INTERVAL_MS: "1000"
+  KAFKA_SESSION_TIMEOUT_MS: "30000"
+  KAFKA_MAX_POLL_RECORDS: "100"
+
+  # Kafka producer configuration
+  KAFKA_ACKS: "all"  # Wait for all replicas to acknowledge
+  KAFKA_RETRIES: "3"
+  KAFKA_BATCH_SIZE: "16384"
+  KAFKA_LINGER_MS: "10"
+
+  # ========== Logging Configuration ==========
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"  # JSON structured logs for log aggregation
+  PYTHONUNBUFFERED: "1"
+
+  # ========== Application Configuration ==========
+  APP_ENV: "production"
+  DEBUG: "false"
+  TIMEZONE: "UTC"
+
+  # ========== API Configuration ==========
+  API_VERSION: "1.0.0"
+  API_TITLE: "Todo App API"
+  API_DESCRIPTION: "Event-driven Todo application with recurring tasks, reminders, tags, and search"
+
+  # ========== Service Port Configuration ==========
+  # Port numbers exposed by each service
+  CHAT_API_PORT: "8000"
+  NOTIFICATION_SERVICE_PORT: "8001"
+  RECURRING_TASK_SERVICE_PORT: "8002"
+
+  # ========== Health Check Configuration ==========
+  HEALTH_CHECK_ENABLED: "true"
+  HEALTH_CHECK_INTERVAL: "30"
+
+  # ========== Performance Configuration ==========
+  # Request timeout (seconds)
+  REQUEST_TIMEOUT: "30"
+
+  # Async worker configuration
+  WORKER_THREADS: "4"
+
+  # ========== Feature Flags ==========
+  # Enable/disable Phase 5 features
+  FEATURE_RECURRING_TASKS: "true"
+  FEATURE_REMINDERS: "true"
+  FEATURE_TAGS: "true"
+  FEATURE_SEARCH: "true"
+  FEATURE_PRIORITY: "true"
+  FEATURE_CHAT_AI: "true"  # Cohere AI integration
+
+  # ========== Notification Configuration ==========
+  # Email service (SendGrid)
+  SENDGRID_FROM_EMAIL: "noreply@todoapp.com"
+  SENDGRID_FROM_NAME: "Todo App"
+
+  # Push notifications (Firebase)
+  FIREBASE_PROJECT_ID: "todo-app-firebase"
+
+  # In-app notifications
+  NOTIFICATION_RETENTION_DAYS: "30"
+
+  # ========== CORS Configuration ==========
+  # Allowed origins for frontend
+  CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001"
+  CORS_ALLOW_CREDENTIALS: "true"
+  CORS_ALLOW_METHODS: "GET,POST,PUT,DELETE,OPTIONS,PATCH"
+  CORS_ALLOW_HEADERS: "Content-Type,Authorization,X-Requested-With"
+
+  # ========== JWT Configuration ==========
+  JWT_ALGORITHM: "HS256"
+  JWT_EXPIRATION_HOURS: "24"
+  JWT_REFRESH_EXPIRATION_DAYS: "7"
+
+  # ========== AI Configuration ==========
+  COHERE_MODEL: "command"  # Cohere model for chat/completion
+  COHERE_MAX_TOKENS: "200"
+  COHERE_TEMPERATURE: "0.7"
+
+  # ========== Kubernetes Configuration ==========
+  # Container resource limits (informational, set in pod spec)
+  POD_MEMORY_LIMIT: "512Mi"
+  POD_CPU_LIMIT: "500m"
+  POD_MEMORY_REQUEST: "256Mi"
+  POD_CPU_REQUEST: "250m"
+
+  # ========== Observability Configuration ==========
+  # Prometheus metrics
+  PROMETHEUS_ENABLED: "true"
+  PROMETHEUS_PORT: "8000"  # Metrics endpoint on app port
+  PROMETHEUS_METRICS_PATH: "/metrics"
+
+  # Tracing (OpenTelemetry)
+  OTEL_ENABLED: "false"  # Enable for distributed tracing
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger-collector.monitoring.svc.cluster.local:4317"
+
+  # ========== Validation Configuration ==========
+  # Input validation rules
+  MAX_TASK_TITLE_LENGTH: "200"
+  MAX_TASK_DESCRIPTION_LENGTH: "5000"
+  MAX_TAG_NAME_LENGTH: "50"
+  MAX_TAGS_PER_TASK: "10"
+  MAX_RECURRING_INSTANCES: "365"  # Max days to generate recurring instances
+
+  # ========== Rate Limiting ==========
+  RATE_LIMIT_ENABLED: "true"
+  RATE_LIMIT_REQUESTS_PER_MINUTE: "60"
+  RATE_LIMIT_REQUESTS_PER_HOUR: "1000"
+
+---
+
+# ConfigMap: Kafka bootstrap addresses (for convenience)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-config
+  namespace: todo-app
+  labels:
+    app: kafka
+    phase: "5"
+  annotations:
+    description: "Kafka-specific configuration"
+
+data:
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-kafka-bootstrap.kafka.svc.cluster.local:9092"
+  KAFKA_CLUSTER_NAME: "kafka"
+  KAFKA_NAMESPACE: "kafka"
+
+---
+
+# ConfigMap: Database initialization (optional SQL scripts)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-init-scripts
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: "5"
+  annotations:
+    description: "Database initialization and migration scripts"
+
+data:
+  # Placeholder for any manual DB initialization
+  # Main schema is created by SQLAlchemy ORM
+  README.md: |
+    # Database Initialization
+
+    The main todo_app database schema is created automatically by SQLAlchemy
+    when the Chat API starts up. This is handled in:
+    - backend/db.py::create_tables()
+
+    If manual schema initialization is needed, SQL scripts can be added here
+    and mounted as init container in the PostgreSQL StatefulSet.
+
+    See: k8s/manifests/02-postgresql.yaml (postgres-init-scripts volume)

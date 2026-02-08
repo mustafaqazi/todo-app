@@ -10,11 +10,10 @@ metadata:
   namespace: todo-app
   labels:
     app: postgres
-    phase: 5
+    phase: "5"
 data:
   POSTGRES_DB: "todo_db"
   POSTGRES_USER: "todo_user"
-  POSTGRES_INITDB_ARGS: "-c shared_buffers=256MB -c max_connections=200"
 
 ---
 
@@ -25,8 +24,8 @@ metadata:
   namespace: todo-app
   labels:
     app: postgres
-    version: 15
-    phase: 5
+    version: "15"
+    phase: "5"
   annotations:
     description: "PostgreSQL database for todo-app Phase 5"
 
@@ -44,7 +43,7 @@ spec:
     metadata:
       labels:
         app: postgres
-        version: 15
+        version: "15"
       annotations:
         # PostgreSQL does not use Dapr
         dapr.io/enabled: "false"
@@ -53,10 +52,9 @@ spec:
       serviceAccountName: postgres
       terminationGracePeriodSeconds: 60
 
+      # Minikube: Simplified security context for local development
+      # Production: Use restrictive security context with proper volume permissions
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 999           # postgres user UID
-        runAsGroup: 999
         fsGroup: 999
 
       containers:
@@ -152,8 +150,8 @@ metadata:
   namespace: todo-app
   labels:
     app: postgres
-    version: 15
-    phase: 5
+    version: "15"
+    phase: "5"
   annotations:
     description: "PostgreSQL database service"
 

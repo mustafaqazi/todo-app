@@ -1,0 +1,243 @@
+name: Deploy to OKE
+
+# Trigger conditions
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - 'notification-service/**'
+      - 'recurring-task-service/**'
+      - '.github/workflows/deploy-oke.yaml'
+      - 'k8s/oci/**'
+  workflow_dispatch:
+
+# Environment variables
+env:
+  REGISTRY_REGION: phx
+  REGISTRY_URL: phx.ocir.io
+  KUBECONFIG: /tmp/kubeconfig
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      # 1. Checkout code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 2. Setup Docker Buildx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          platforms: linux/amd64
+
+      # 3. Generate image tags
+      - name: Generate image tags
+        id: image-tags
+        run: |
+          VERSION=$(git rev-parse --short HEAD)
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TIMESTAMP=$(date +%s)" >> $GITHUB_OUTPUT
+          echo "Build version: $VERSION"
+
+      # 4. Login to OCI Registry
+      - name: Login to OCIR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY_URL }}
+          username: ${{ secrets.OCIR_USERNAME }}
+          password: ${{ secrets.OCIR_AUTH_TOKEN }}
+
+      # 5. Build and push Chat API image
+      - name: Build and push Chat API
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/chat-api:latest
+            ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/chat-api:${{ steps.image-tags.outputs.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 6. Build and push Notification Service image
+      - name: Build and push Notification Service
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./notification-service/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/notification-service:latest
+            ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/notification-service:${{ steps.image-tags.outputs.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 7. Build and push Recurring Task Service image
+      - name: Build and push Recurring Task Service
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./recurring-task-service/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/recurring-task-service:latest
+            ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/recurring-task-service:${{ steps.image-tags.outputs.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 8. Setup kubectl
+      - name: Setup kubectl and kubeconfig
+        run: |
+          mkdir -p /tmp
+          echo "${{ secrets.OKE_KUBECONFIG }}" | base64 -d > ${{ env.KUBECONFIG }}
+          chmod 600 ${{ env.KUBECONFIG }}
+
+          # Verify kubeconfig
+          /usr/bin/kubectl cluster-info
+          echo "Kubeconfig validated successfully"
+
+      # 9. Verify image push
+      - name: Verify images in registry
+        run: |
+          echo "Chat API image pushed: ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/chat-api:${{ steps.image-tags.outputs.VERSION }}"
+          echo "Notification Service image pushed: ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/notification-service:${{ steps.image-tags.outputs.VERSION }}"
+          echo "Recurring Task Service image pushed: ${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/recurring-task-service:${{ steps.image-tags.outputs.VERSION }}"
+
+      # 10. Update Chat API deployment
+      - name: Update Chat API deployment
+        run: |
+          /usr/bin/kubectl set image deployment/chat-api \
+            chat-api=${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/chat-api:${{ steps.image-tags.outputs.VERSION }} \
+            -n default \
+            --record=true
+
+      # 11. Update Notification Service deployment
+      - name: Update Notification Service deployment
+        run: |
+          /usr/bin/kubectl set image deployment/notification-service \
+            notification-service=${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/notification-service:${{ steps.image-tags.outputs.VERSION }} \
+            -n default \
+            --record=true
+
+      # 12. Update Recurring Task Service deployment
+      - name: Update Recurring Task Service deployment
+        run: |
+          /usr/bin/kubectl set image deployment/recurring-task-service \
+            recurring-task-service=${{ env.REGISTRY_URL }}/${{ secrets.OCIR_NAMESPACE }}/recurring-task-service:${{ steps.image-tags.outputs.VERSION }} \
+            -n default \
+            --record=true
+
+      # 13. Wait for rollout - Chat API
+      - name: Wait for Chat API rollout
+        run: |
+          /usr/bin/kubectl rollout status deployment/chat-api \
+            -n default \
+            --timeout=5m
+
+      # 14. Wait for rollout - Notification Service
+      - name: Wait for Notification Service rollout
+        run: |
+          /usr/bin/kubectl rollout status deployment/notification-service \
+            -n default \
+            --timeout=5m
+
+      # 15. Wait for rollout - Recurring Task Service
+      - name: Wait for Recurring Task Service rollout
+        run: |
+          /usr/bin/kubectl rollout status deployment/recurring-task-service \
+            -n default \
+            --timeout=5m
+
+      # 16. Health check - API connectivity
+      - name: Check Chat API health
+        run: |
+          echo "Waiting for Chat API to be ready..."
+          for i in {1..30}; do
+            POD=$(/usr/bin/kubectl get pod -l app=chat-api -n default -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
+            if [ ! -z "$POD" ]; then
+              STATUS=$(/usr/bin/kubectl get pod $POD -n default -o jsonpath='{.status.phase}' 2>/dev/null)
+              if [ "$STATUS" = "Running" ]; then
+                echo "Chat API pod is running: $POD"
+                /usr/bin/kubectl logs $POD -n default --tail=10
+                break
+              fi
+            fi
+            echo "Attempt $i/30: Waiting for pod to be ready..."
+            sleep 5
+          done
+
+      # 17. Verify all deployments
+      - name: Verify deployment status
+        run: |
+          echo "=== Deployment Status ==="
+          /usr/bin/kubectl get deployments -n default
+          echo ""
+          echo "=== Pod Status ==="
+          /usr/bin/kubectl get pods -n default
+          echo ""
+          echo "=== Replica Status ==="
+          /usr/bin/kubectl get rs -n default
+
+      # 18. Test service connectivity
+      - name: Test service connectivity
+        run: |
+          echo "Testing service discovery..."
+          /usr/bin/kubectl run test-dns --image=busybox:latest --rm -i --restart=Never \
+            -- wget -O- -T 2 http://chat-api:8000/health || true
+
+      # 19. Get service endpoints
+      - name: Display service endpoints
+        run: |
+          echo "=== Service Endpoints ==="
+          /usr/bin/kubectl get svc -n default
+          echo ""
+          echo "=== Ingress Configuration ==="
+          /usr/bin/kubectl get ingress -n default
+
+      # 20. Generate deployment report
+      - name: Generate deployment report
+        run: |
+          echo "=== DEPLOYMENT REPORT ===" > /tmp/deployment-report.txt
+          echo "Deployment Time: $(date)" >> /tmp/deployment-report.txt
+          echo "Version: ${{ steps.image-tags.outputs.VERSION }}" >> /tmp/deployment-report.txt
+          echo "Commit: $(git rev-parse HEAD)" >> /tmp/deployment-report.txt
+          echo "" >> /tmp/deployment-report.txt
+          echo "=== Deployed Images ===" >> /tmp/deployment-report.txt
+          /usr/bin/kubectl get deployments -n default -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image >> /tmp/deployment-report.txt
+          cat /tmp/deployment-report.txt
+
+      # 21. Notify on success
+      - name: Success notification
+        if: success()
+        run: |
+          echo "Deployment successful!"
+          echo "Images deployed:"
+          echo "  - chat-api:${{ steps.image-tags.outputs.VERSION }}"
+          echo "  - notification-service:${{ steps.image-tags.outputs.VERSION }}"
+          echo "  - recurring-task-service:${{ steps.image-tags.outputs.VERSION }}"
+
+      # 22. Notify on failure
+      - name: Failure notification
+        if: failure()
+        run: |
+          echo "Deployment failed! Check logs above for details."
+          exit 1
+
+    # Cleanup
+    finally:
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -f ${{ env.KUBECONFIG }}

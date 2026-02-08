@@ -10,8 +10,8 @@ metadata:
   namespace: todo-app
   labels:
     app: recurring-task-service
-    version: 1.0.0
-    phase: 5
+    version: "1.0.0"
+    phase: "5"
   annotations:
     description: "Event consumer for managing recurring task instances"
 
@@ -34,7 +34,7 @@ spec:
       namespace: todo-app
       labels:
         app: recurring-task-service
-        version: 1.0.0
+        version: "1.0.0"
       annotations:
         # Dapr configuration for Kafka consumer
         dapr.io/enabled: "true"
@@ -62,13 +62,12 @@ spec:
         - sh
         - -c
         - |
-          echo "Waiting for PostgreSQL and Kafka to be ready..."
-          until nc -z -v postgres.todo-app.svc.cluster.local 5432 && \
-                nc -z -v kafka.kafka.svc.cluster.local 9092; do
-            echo "Dependencies not ready, waiting..."
+          echo "Waiting for PostgreSQL to be ready..."
+          until nc -z -v postgres.todo-app.svc.cluster.local 5432; do
+            echo "PostgreSQL not ready, waiting..."
             sleep 2
           done
-          echo "All dependencies are ready!"
+          echo "PostgreSQL is ready!"
 
       containers:
 
@@ -155,6 +154,7 @@ metadata:
   namespace: todo-app
   labels:
     app: recurring-task-service
+    version: "1.0.0"
 
 ---
 

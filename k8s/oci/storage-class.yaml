@@ -13,7 +13,7 @@ parameters:
   # 10 VPUs per GB: balanced performance/cost
   vpusPerGB: "10"
   # OCI compartment for volumes
-  compartmentOcid: "${OCI_COMPARTMENT_ID}"
+  compartmentOcid: "ocid1.compartment.oc1..aaaaaaaartdzoe3jc7bjk5f52oz7yjf5cqzcrxgnwmelga372lnxpclg36jq"
 allowVolumeExpansion: true
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer
@@ -29,7 +29,7 @@ provisioner: blockvolume.csi.oraclecloud.com
 parameters:
   # 20 VPUs per GB: high performance for Kafka and Prometheus
   vpusPerGB: "20"
-  compartmentOcid: "${OCI_COMPARTMENT_ID}"
+  compartmentOcid: "ocid1.compartment.oc1..aaaaaaaartdzoe3jc7bjk5f52oz7yjf5cqzcrxgnwmelga372lnxpclg36jq"
 allowVolumeExpansion: true
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer

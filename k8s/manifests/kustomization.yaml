@@ -1,93 +1,80 @@
-# T047: Kustomization Base for Kubernetes Manifests
-# Purpose: Organize and standardize manifests for easy deployment
+# T050: Kustomization for Phase 5 Kubernetes Manifests
+# Purpose: Organize and deploy all Phase 5 resources with proper ordering
 # Usage: kubectl apply -k k8s/manifests/
+# Includes: Namespace, RBAC, Secrets, PostgreSQL, Kafka, Services, Dapr Components, Network Policies
 
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # Metadata
 metadata:
-  name: todo-app-manifests
+  name: todo-app-phase5
 
 # Namespace for all resources
 namespace: todo-app
 
 # Common labels applied to all resources
 commonLabels:
-  app: todo-app
-  phase: 5
+  phase: "5"
   managed-by: kustomize
 
 # Common annotations applied to all resources
 commonAnnotations:
-  app.kubernetes.io/part-of: "todo-app"
-  app.kubernetes.io/version: "1.0.0"
+  project: "todo-app-phase5"
+  version: "1.0.0"
 
-# Resources to include (order matters for dependencies)
+# Resources to include (DEPLOYMENT ORDER MATTERS)
 resources:
-  # ConfigMap (environment variables)
-  - configmap.yaml
+  # 1. Infrastructure: Namespace and RBAC
+  - 00-namespace.yaml
 
-  # Secrets (sensitive data)
-  # Note: secrets.yaml uses placeholders - replace before production use
-  - secrets.yaml
+  # 2. Secrets (must exist before pods that reference them)
+  - 01-secrets.yaml
 
-  # Chat API
-  - chat-api-deployment.yaml
-  - chat-api-service.yaml
+  # 3. Data Layer: PostgreSQL database
+  - 02-postgresql.yaml
 
-  # Notification Service
-  - notification-service-deployment.yaml
-  - notification-service.yaml
+  # 4. Message Queue: Kafka cluster (Strimzi)
+  - 03-kafka.yaml
 
-  # Recurring Task Service
-  - recurring-task-service-deployment.yaml
-  - recurring-task-service.yaml
+  # 5. Configuration: ConfigMaps
+  - 04-configmap.yaml
 
-# Replica overrides (for different environments)
+  # 6. Application Services
+  - 05-chat-api-deployment.yaml
+  - 06-notification-service-deployment.yaml
+  - 07-recurring-task-service-deployment.yaml
+
+  # 7. Dapr Components and Configuration
+  - 08-dapr-components.yaml
+
+  # 8. Network Policies (zero-trust security)
+  - 09-network-policy.yaml
+
+# Replica configuration
 replicas:
-  # Development: 1 replica per service
   - name: chat-api
-    count: 1
+    count: 2  # HA for production
+
   - name: notification-service
-    count: 1
+    count: 2  # HA for production
+
   - name: recurring-task-service
-    count: 1
+    count: 2  # HA for production
 
 # Image transforms (for registry/version management)
 images:
   - name: todo-app-backend
     newName: todo-app-backend
     newTag: latest
-  - name: todo-app-notification-service
-    newName: todo-app-notification-service
-    newTag: latest
-  - name: todo-app-recurring-task-service
-    newName: todo-app-recurring-task-service
+
+  - name: todo-app-notification
+    newName: todo-app-notification
     newTag: latest
 
-# Name prefix for all resources (optional)
-# namePrefix: dev-
+  - name: todo-app-recurring-tasks
+    newName: todo-app-recurring-tasks
+    newTag: latest
 
-# Name suffix for all resources (optional)
-# nameSuffix: -v1
-
-# Patches for specific resource modifications
-patchesStrategicMerge:
-  # Example: Override replica count for production
-  # - |-
-  #   apiVersion: apps/v1
-  #   kind: Deployment
-  #   metadata:
-  #     name: chat-api
-  #   spec:
-  #     replicas: 3
-
-# JSON patches for more complex modifications
-patchesJson6902: []
-
-# Configuration for var substitution
-vars: []
-
-# Sorting override (default: automatic)
+# Sorting order (FIFO for consistent ordering)
 sortOrder: fifo

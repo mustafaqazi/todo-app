@@ -1,0 +1,313 @@
+# T050: Kubernetes Namespace and RBAC Configuration
+# Phase 5 Deployment: Namespace isolation and service account setup
+# Provides dedicated namespace for todo-app with proper RBAC configuration
+# Implements least-privilege access for application services
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: todo-app
+  labels:
+    app: todo-app
+    phase: "5"
+    environment: "production"
+  annotations:
+    description: "Namespace for Phase 5 todo-app microservices (Chat API, Notification Service, Recurring Task Service)"
+
+---
+
+# RBAC: Service Account for Chat API
+# Minimal permissions: pod reading, configmap/secret access for Dapr components
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chat-api
+  namespace: todo-app
+  labels:
+    app: chat-api
+    phase: "5"
+
+---
+
+# RBAC: Service Account for Notification Service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification-service
+  namespace: todo-app
+  labels:
+    app: notification-service
+    phase: "5"
+
+---
+
+# RBAC: Service Account for Recurring Task Service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: recurring-task-service
+  namespace: todo-app
+  labels:
+    app: recurring-task-service
+    phase: "5"
+
+---
+
+# RBAC: Service Account for PostgreSQL
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: postgres
+  namespace: todo-app
+  labels:
+    app: postgres
+    phase: "5"
+
+---
+
+# Resource Quota: Prevent namespace from consuming too many cluster resources
+# Limits: 8 CPU, 8Gi memory, 10 pods per namespace
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: todo-app-quota
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  hard:
+    requests.cpu: "8"
+    requests.memory: "8Gi"
+    limits.cpu: "8"
+    limits.memory: "8Gi"
+    pods: "20"
+    persistentvolumeclaims: "5"
+  scopeSelector:
+    matchExpressions:
+    - operator: In
+      scopeName: PriorityClass
+      values: ["default"]
+
+---
+
+# Pod Security Standards: Restrict privileged containers
+# Policy enforces: non-root users, no privilege escalation, read-only root filesystem where possible
+apiVersion: policy/v1beta1
+kind: PodSecurityPolicy
+metadata:
+  name: todo-app-psp
+  labels:
+    phase: "5"
+spec:
+  privileged: false
+  allowPrivilegeEscalation: false
+  requiredDropCapabilities:
+  - ALL
+  allowedCapabilities: []
+  volumes:
+  - 'configMap'
+  - 'emptyDir'
+  - 'projected'
+  - 'secret'
+  - 'downwardAPI'
+  - 'persistentVolumeClaim'
+  hostNetwork: false
+  hostIPC: false
+  hostPID: false
+  runAsUser:
+    rule: 'MustRunAsNonRoot'
+  seLinux:
+    rule: 'MustRunAs'
+    seLinuxOptions:
+      level: "s0:c123,c456"
+  supplementalGroups:
+    rule: 'MustRunAs'
+    ranges:
+    - min: 1000
+      max: 65535
+  fsGroup:
+    rule: 'MustRunAs'
+    ranges:
+    - min: 1000
+      max: 65535
+  readOnlyRootFilesystem: false
+
+---
+
+# ClusterRole: Grant PSP access to service accounts
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: todo-app-psp-user
+  labels:
+    phase: "5"
+rules:
+- apiGroups:
+  - policy
+  resources:
+  - podsecuritypolicies
+  verbs:
+  - use
+  resourceNames:
+  - todo-app-psp
+
+---
+
+# ClusterRoleBinding: Bind service accounts to PSP role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: todo-app-psp-user-binding
+  labels:
+    phase: "5"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: todo-app-psp-user
+subjects:
+- kind: ServiceAccount
+  name: chat-api
+  namespace: todo-app
+- kind: ServiceAccount
+  name: notification-service
+  namespace: todo-app
+- kind: ServiceAccount
+  name: recurring-task-service
+  namespace: todo-app
+- kind: ServiceAccount
+  name: postgres
+  namespace: todo-app
+
+---
+
+# NetworkPolicy: Deny all ingress traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+
+---
+
+# NetworkPolicy: Deny all egress traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+
+---
+
+# NetworkPolicy: Allow Chat API ingress from outside cluster (LoadBalancer)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-chat-api-ingress
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  podSelector:
+    matchLabels:
+      app: chat-api
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8000
+
+---
+
+# NetworkPolicy: Allow PostgreSQL access from Chat API and services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-from-services
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: chat-api
+    - podSelector:
+        matchLabels:
+          app: notification-service
+    - podSelector:
+        matchLabels:
+          app: recurring-task-service
+    ports:
+    - protocol: TCP
+      port: 5432
+
+---
+
+# NetworkPolicy: Allow all inter-service communication within todo-app namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-inter-service
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector: {}
+  egress:
+  - to:
+    - podSelector: {}
+
+---
+
+# NetworkPolicy: Allow DNS for service discovery
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: todo-app
+  labels:
+    phase: "5"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+  - to:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+    - protocol: UDP

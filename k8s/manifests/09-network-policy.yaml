@@ -1,0 +1,273 @@
+# T050: Network Policies for Zero-Trust Architecture
+# Phase 5 Deployment: Restrict network traffic to minimum required
+# Implements: Ingress policies (who can talk to whom)
+# Note: Defined in 00-namespace.yaml; this file provides additional policies
+
+# NetworkPolicy: Chat API accepts external traffic (from LoadBalancer)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-chat-api-external
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow Chat API to receive external traffic"
+
+spec:
+  podSelector:
+    matchLabels:
+      app: chat-api
+
+  policyTypes:
+  - Ingress
+
+  ingress:
+  # Allow traffic from LoadBalancer/Ingress
+  - from:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8000
+
+---
+
+# NetworkPolicy: Notification Service receives Dapr pub/sub messages
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-notification-service-dapr
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow Notification Service to receive Dapr pub/sub messages"
+
+spec:
+  podSelector:
+    matchLabels:
+      app: notification-service
+
+  policyTypes:
+  - Ingress
+
+  ingress:
+  # Allow from Dapr sidecars (same pod or Dapr control plane)
+  - from:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8001
+
+---
+
+# NetworkPolicy: Recurring Task Service receives Dapr pub/sub messages
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-recurring-task-service-dapr
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow Recurring Task Service to receive Dapr pub/sub messages"
+
+spec:
+  podSelector:
+    matchLabels:
+      app: recurring-task-service
+
+  policyTypes:
+  - Ingress
+
+  ingress:
+  - from:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8002
+
+---
+
+# NetworkPolicy: All services can communicate with PostgreSQL
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-access
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow all services to access PostgreSQL"
+
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+
+  policyTypes:
+  - Ingress
+
+  ingress:
+  - from:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 5432
+
+---
+
+# NetworkPolicy: Egress to Kafka (specific broker addresses)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kafka-egress
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow services to communicate with Kafka brokers"
+
+spec:
+  podSelector: {}  # All pods
+
+  policyTypes:
+  - Egress
+
+  egress:
+  # Allow traffic to Kafka namespace
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: kafka
+    ports:
+    - protocol: TCP
+      port: 9092
+
+---
+
+# NetworkPolicy: DNS resolution (required for all pods)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow DNS resolution for service discovery"
+
+spec:
+  podSelector: {}  # All pods
+
+  policyTypes:
+  - Egress
+
+  egress:
+  # DNS to kube-system namespace
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+
+---
+
+# NetworkPolicy: Service-to-service communication within namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-inter-service-communication
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow services to communicate with each other"
+
+spec:
+  podSelector: {}  # All pods
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  ingress:
+  - from:
+    - podSelector: {}
+
+  egress:
+  - to:
+    - podSelector: {}
+
+---
+
+# NetworkPolicy: Egress to external API services (SendGrid, Firebase, Cohere)
+# Note: This requires specific IP ranges or FQDN support (not all CNI plugins support it)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-external-apis
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow services to communicate with external APIs (SendGrid, Firebase, Cohere)"
+
+spec:
+  podSelector:
+    matchLabels:
+      app: notification-service  # Notification Service needs SendGrid and Firebase
+
+  policyTypes:
+  - Egress
+
+  egress:
+  # External APIs (allow all for simplicity; restrict by IP in production)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443  # HTTPS
+    - protocol: TCP
+      port: 80   # HTTP
+
+---
+
+# NetworkPolicy: Chat API can invoke other services via Dapr
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-chat-api-dapr-invocation
+  namespace: todo-app
+  labels:
+    phase: "5"
+  annotations:
+    description: "Allow Chat API to invoke other services via Dapr service invocation"
+
+spec:
+  podSelector:
+    matchLabels:
+      app: chat-api
+
+  policyTypes:
+  - Egress
+
+  egress:
+  # Chat API can invoke notification and recurring task services
+  - to:
+    - podSelector:
+        matchLabels:
+          app: notification-service
+    ports:
+    - protocol: TCP
+      port: 8001
+
+  - to:
+    - podSelector:
+        matchLabels:
+          app: recurring-task-service
+    ports:
+    - protocol: TCP
+      port: 8002

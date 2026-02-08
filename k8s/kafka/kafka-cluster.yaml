@@ -1,7 +1,8 @@
-# T048: Kafka Cluster Configuration (Strimzi Operator)
-# Deploy Apache Kafka for event streaming via Strimzi KafkaCluster resource
+# T048: Kafka Cluster Configuration (Strimzi Operator v1)
+# Deploy Apache Kafka for event streaming via Strimzi v1 API with KafkaNodePool
 # Minikube: 1 broker replica, 3 topic replicas (conservative for dev environment)
 # Production: 3+ broker replicas, appropriate replication factor
+# Updated for Strimzi 0.40+ with KafkaNodePool resource (replaces v1beta2 kafka config)
 
 apiVersion: v1
 kind: Namespace
@@ -9,37 +10,65 @@ metadata:
   name: kafka
   labels:
     app: kafka
-    phase: 5
+    phase: "5"
 
 ---
 
-# Kafka Broker Configuration
+# KafkaNodePool: Defines broker node configuration (required with Kafka v1 API)
+# Strimzi 0.40+ requires KafkaNodePool resources for broker topology
+apiVersion: kafka.strimzi.io/v1beta1
+kind: KafkaNodePool
+metadata:
+  name: broker
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka
+
+spec:
+  # Single broker node pool for Minikube; use 3+ for production
+  replicas: 1
+  roles:
+    - broker
+
+  # Storage configuration
+  storage:
+    type: ephemeral  # Use persistent-claim for production
+    # For production: uncomment below
+    # size: 50Gi
+    # class: standard
+
+  # Pod resource limits
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+---
+
+# Kafka Cluster (v1 API)
 # Strimzi automatically creates necessary ConfigMaps and StatefulSets
-apiVersion: kafka.strimzi.io/v1beta2
+apiVersion: kafka.strimzi.io/v1
 kind: Kafka
 metadata:
   name: kafka
   namespace: kafka
   labels:
     app: kafka
-    version: 3.5.0
+    version: "3.5.0"
   annotations:
     description: "Event streaming platform for Phase 5 microservices"
 
 spec:
-  # ========== Kafka Brokers ==========
+  # Reference the KafkaNodePool defined above
+  nodePoolSelector:
+    matchLabels:
+      strimzi.io/cluster: kafka
+
+  # Broker configuration (shared across node pools)
   kafka:
-    # Single broker for Minikube; use 3+ for production
-    replicas: 1
-
-    # Storage configuration
-    storage:
-      type: ephemeral  # Use persistent for production: type: persistent-claim
-      # For production: uncomment below
-      # size: 50Gi
-      # class: standard
-      # storageClass: gp2-fast
-
     # Broker configuration
     config:
       # Log retention policy
@@ -58,24 +87,12 @@ spec:
       socket.receive.buffer.bytes: 102400
       socket.request.max.bytes: 104857600
 
-    # Pod resource limits
-    resources:
-      requests:
-        cpu: 500m
-        memory: 1Gi
-      limits:
-        cpu: 1000m
-        memory: 2Gi
-
     # Rack awareness for Minikube (maps to node topology)
     rack:
       topologyKey: kubernetes.io/hostname
 
-    # JVM options for performance
-    jvmOptions:
-      -Xms: 1024m
-      -Xmx: 1024m
-      -XX: +UseG1GC
+    # JVM options for performance (disabled due to Strimzi format requirements)
+    # See: https://strimzi.io/docs/operators/latest/deploying.html#jvm_options_kafka_broker_config_str
 
     # Listener configuration for internal cluster communication
     listeners:
@@ -106,10 +123,6 @@ spec:
       limits:
         cpu: 500m
         memory: 512Mi
-
-    jvmOptions:
-      -Xms: 256m
-      -Xmx: 512m
 
   # ========== Kraft Mode (optional, newer Kafka without Zookeeper) ==========
   # Uncomment for Kafka 3.3+ with KRaft (Kafka Raft consensus)

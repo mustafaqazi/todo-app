@@ -1,0 +1,288 @@
+# T050: Apache Kafka Cluster (Strimzi v1)
+# Phase 5 Deployment: Event streaming platform for microservices
+# Strimzi v1 API with KafkaNodePool for broker topology management
+# Topics: task-events, reminders, task-updates
+# Minikube: 1 broker (ephemeral), Production: 3+ brokers (persistent)
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels:
+    app: kafka
+    phase: "5"
+  annotations:
+    description: "Namespace for Kafka cluster and Strimzi operator"
+
+---
+
+# KafkaNodePool: Broker node configuration (Strimzi 0.40+)
+# Replaces v1beta2 kafka.config for broker topology
+apiVersion: kafka.strimzi.io/v1beta1
+kind: KafkaNodePool
+metadata:
+  name: broker
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka
+    phase: "5"
+  annotations:
+    description: "Kafka broker node pool configuration"
+
+spec:
+  # Single broker for Minikube; use 3+ for production HA
+  replicas: 1
+
+  roles:
+  - broker
+
+  # Storage configuration
+  storage:
+    # For Minikube: ephemeral (no persistence)
+    # For production: change to 'jbod' or 'persistent-claim'
+    type: ephemeral
+    # Uncomment for production persistent storage:
+    # type: persistent-claim
+    # size: 100Gi
+    # class: gp2
+
+  # Pod resource limits
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+---
+
+# Kafka Cluster (v1 API)
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: kafka
+  namespace: kafka
+  labels:
+    app: kafka
+    version: "3.5.0"
+    phase: "5"
+  annotations:
+    description: "Event streaming platform for Phase 5 microservices"
+
+spec:
+  # Reference KafkaNodePool for broker topology
+  nodePoolSelector:
+    matchLabels:
+      strimzi.io/cluster: kafka
+
+  # ========== Kafka Broker Configuration ==========
+  kafka:
+    # Broker configuration applied to all brokers
+    config:
+      # Log retention policy (7 days)
+      log.retention.hours: 168
+      log.retention.bytes: 1073741824  # 1GB per broker
+
+      # Compression (snappy = good compression + performance)
+      compression.type: snappy
+
+      # Auto topic creation (development convenience; disable in production)
+      auto.create.topics.enable: "true"
+
+      # Cleanup policy
+      log.cleanup.policy: delete
+
+      # Network performance tuning
+      num.network.threads: 8
+      num.io.threads: 8
+      socket.send.buffer.bytes: 102400
+      socket.receive.buffer.bytes: 102400
+      socket.request.max.bytes: 104857600
+
+      # Replica fetch settings
+      replica.fetch.min.bytes: 1
+      replica.fetch.max.bytes: 1048576
+
+      # Group initial rebalance delay
+      group.initial.rebalance.delay.ms: 3000
+
+    # Rack awareness (maps to node topology)
+    rack:
+      topologyKey: kubernetes.io/hostname
+
+    # Listener configuration for client communication
+    listeners:
+    # Plain text listener (internal, no TLS)
+    - name: plain
+      port: 9092
+      type: internal
+      tls: false
+
+    # TLS listener (internal, encrypted)
+    # Uncomment for production with TLS
+    # - name: tls
+    #   port: 9093
+    #   type: internal
+    #   tls: true
+
+    # External listener (for outside cluster access)
+    # Uncomment for cluster federation or external consumers
+    # - name: external
+    #   port: 9094
+    #   type: loadbalancer
+    #   tls: false
+
+  # ========== ZooKeeper Configuration ==========
+  # ZooKeeper coordinates Kafka broker cluster
+  zookeeper:
+    # Single ZooKeeper for Minikube; use 3+ for production
+    replicas: 1
+
+    storage:
+      # For Minikube: ephemeral
+      type: ephemeral
+      # For production: uncomment
+      # type: persistent-claim
+      # size: 20Gi
+      # class: gp2
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  # ========== Kafka Raft Mode (KRaft) ==========
+  # Optional: Kafka 3.3+ with KRaft removes ZooKeeper dependency
+  # Uncomment for modern Kafka without ZooKeeper
+  # kraft:
+  #   enabled: true
+
+  # ========== Entity Operator ==========
+  # Manages Kafka topics and users via CRDs
+  entityOperator:
+    # Topic Operator: manages KafkaTopic resources
+    topicOperator: {}
+
+    # User Operator: manages KafkaUser resources
+    # Uncomment for SASL user management
+    # userOperator: {}
+
+---
+
+# Kafka Topic: task-events
+# Published by: Chat API
+# Consumed by: Notification Service, Recurring Task Service
+apiVersion: kafka.strimzi.io/v1beta1
+kind: KafkaTopic
+metadata:
+  name: task-events
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka
+    app: kafka
+    phase: "5"
+  annotations:
+    description: "Task creation, update, and completion events"
+
+spec:
+  partitions: 4  # 4 partitions for throughput + ordered-per-partition (user_id key)
+  replicationFactor: 1  # 1 for Minikube; 2+ for production
+
+  config:
+    # Retention: 7 days
+    retention.ms: 604800000
+
+    # Compression: snappy for good compression/performance tradeoff
+    compression.type: snappy
+
+    # Cleanup policy
+    cleanup.policy: delete
+
+    # Min in-sync replicas (durability)
+    # min.insync.replicas: 2  # Uncomment for production
+
+    # Segment settings
+    segment.ms: 86400000  # 1 day segments
+
+---
+
+# Kafka Topic: reminders
+# Published by: Chat API (when reminders are created)
+# Consumed by: Notification Service
+apiVersion: kafka.strimzi.io/v1beta1
+kind: KafkaTopic
+metadata:
+  name: reminders
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka
+    app: kafka
+    phase: "5"
+  annotations:
+    description: "Reminder scheduled event triggers"
+
+spec:
+  partitions: 4
+  replicationFactor: 1
+
+  config:
+    retention.ms: 604800000
+    compression.type: snappy
+    cleanup.policy: delete
+
+---
+
+# Kafka Topic: task-updates
+# Published by: Recurring Task Service
+# Consumed by: Chat API (for state synchronization)
+apiVersion: kafka.strimzi.io/v1beta1
+kind: KafkaTopic
+metadata:
+  name: task-updates
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka
+    app: kafka
+    phase: "5"
+  annotations:
+    description: "Task state updates from processing services"
+
+spec:
+  partitions: 4
+  replicationFactor: 1
+
+  config:
+    retention.ms: 604800000
+    compression.type: snappy
+    cleanup.policy: delete
+
+---
+
+# Kafka Topic: state-store-changelog
+# Internal topic for Dapr state store (if using Kafka state store)
+# Optional: used for state persistence in distributed deployments
+apiVersion: kafka.strimzi.io/v1beta1
+kind: KafkaTopic
+metadata:
+  name: state-store-changelog
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka
+    app: kafka
+    phase: "5"
+  annotations:
+    description: "Changelog topic for distributed state store (Dapr)"
+
+spec:
+  partitions: 1
+  replicationFactor: 1
+
+  config:
+    retention.ms: 604800000
+    compression.type: snappy
+    cleanup.policy: compact
+    delete.retention.ms: 86400000
