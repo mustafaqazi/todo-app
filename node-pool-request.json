@@ -1,0 +1,22 @@
+{
+  "clusterId": "ocid1.cluster.oc1.ap-mumbai-1.aaaaaaaafsnwpqblwh7jgjt7x3ziouuhv45o6aqzgdfxmeeksciav3zyboxa",
+  "compartmentId": "ocid1.compartment.oc1..aaaaaaaartdzoe3jc7bjk5f52oz7yjf5cqzcrxgnwmelga372lnxpclg36jq",
+  "name": "worker-pool-1",
+  "kubernetesVersion": "v1.28.0",
+  "nodeShape": "VM.Standard.E4.Flex",
+  "nodeShapeConfig": {
+    "ocpus": "2",
+    "memoryInGBs": "16"
+  },
+  "nodeSourceDetails": {
+    "sourceType": "IMAGE",
+    "imageId": "ocid1.image.oc1.ap-mumbai-1.aaaaaaaaslx3nzjwcqkp72lnf4i5uq76i3v5bqb5otwglilwn4vc3xqv3kva"
+  },
+  "placementConfigs": [
+    {
+      "availabilityDomain": "KzTl:AP-MUMBAI-1-AD-1",
+      "subnetId": "ocid1.subnet.oc1.ap-mumbai-1.aaaaaaaaepfuzlutu6pqyerosul4nji5xmuz4lteubataegwsevb6wp6kvjq"
+    }
+  ],
+  "size": 3
+}
